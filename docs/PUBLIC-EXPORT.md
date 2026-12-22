@@ -1,9 +1,9 @@
 # What this public export leaves out
 
 This repository is a public export of CalcLM's private research repository, made by
-`tools/public_export.py` from commit `5d93c39ec9b1`. CalcLM publishes its paper and its
+`tools/public_export.py` from commit `93216c158be8`. CalcLM publishes its paper and its
 code. It does not publish v2.6's trained weights (the README says why; a separate
-model trained only on licence-clean data is being evaluated as a possible downloadable
+model trained only on licence-clean data was tried and was far too weak to
 release), programs the model generated, the training data, the TI-OS ROM or emulator
 state, and the research record behind the paper (plans, write-ups, run records,
 working notes) stays private: the paper is the public record. The export publishes
@@ -11,7 +11,7 @@ only files its allow-list names, leaves out or edits the files described below, 
 was scanned for generated programs, token-id arrays, corpus samples, binaries,
 personal e-mail addresses and private names.
 
-## Left out (670 files)
+## Left out (689 files)
 
 By category, with the export's rules:
 
@@ -19,14 +19,14 @@ By category, with the export's rules:
 - write-ups and research notes (`lab/*.md`, `docs/research/*`): 33 files. The paper is the public record of their results.
 - experiment runners (`lab/e1_*.py`, `lab/e1[0-35-9]*.py`, `lab/e14_*.py`, `lab/e[2-9]*.py`, `lab/g[0-9]*.py`, `lab/e18_taxonomy.json`, `lab/tests/test_e1_*.py`, `lab/tests/test_e1[0-35-9]*.py`, `lab/tests/test_e14_*.py`, `lab/tests/test_e[2-9]*.py`, `lab/tests/test_g[0-9]*.py`, `lab/tests/e24/*`, `runs/*`): 236 files. One-off code for a single experiment, its tests and the job, service and timer files that ran it.
 - experiment-specific lab pipelines (`lab/reward.py`, `lab/expert_iter.py`, `lab/task_variants.py`, `lab/train_tasks.py`, `lab/breadth*`, `lab/judge_pool*`, `lab/rejudge.py`, `lab/tests/test_reward.py`, `lab/tests/test_expert_iter*.py`, `lab/tests/test_task_variants.py`, `lab/tests/test_train_tasks.py`, `lab/tests/test_breadth*.py`, `lab/tests/test_judge_pool*.py`, `lab/tests/test_rejudge.py`): 26 files. E9's reward and expert iteration, the E13 and E18 breadth data and the multi-host judge pool, whose code imports experiment runners.
-- audit scripts (`scripts/*`): 11 files. The blind audits' drawing and labelling scripts.
+- audit scripts (`scripts/*`): 17 files. The blind audits' drawing and labelling scripts.
 - earlier work (`experiments/*`, `evo/*`, `viz/*`, `ANGLES*.md`, `FINDINGS.md`, `RESULTS.md`, `SPEC.md`, `VISION.md`, `prompt-*.txt`): 237 files. Exploratory scripts, the first specification, the vision and findings notes, novelty-check prompts, the evolution harness and the dashboard.
 - hardware-check records (`hw/checks/*`): 17 files. Programs received from the calculator, photos of its screen and the check sheets.
 - the calculator log (`hw/DEVICE.md`): 1 file. Versions, free memory and installs of unpublished bundles on the author's calculator.
 - install guides (`ce/calclm/INSTALL*.md`): 4 files. For calculator bundles that were never published.
 - a toolchain example (`ce/hello/*`): 3 files. A byte-identical copy of the CE C toolchain's hello-world example, under the toolchain's licence, not CalcLM's; nothing uses it.
 - export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 25 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
-- working notes (`docs/agents/*`): 49 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
+- working notes (`docs/agents/*`): 62 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
 - the public README's source (`README.public.md`): 1 file. Published as README.md.
 
 ## Edited (19 files)
@@ -65,7 +65,7 @@ In 19 published files, the author's first name became
 `<repo>`, other home paths `~/`, and the time zone "local time"; a local rating
 model is named generically. A published file that records the sha256 of a file
 changed here records the changed file's sha256 instead ("sha256 pins").
-Replacements: names 239, home paths 5, sha256 pins 2.
+Replacements: names 238, home paths 5, sha256 pins 2.
 
 ## Mentioned but not published (103 files)
 

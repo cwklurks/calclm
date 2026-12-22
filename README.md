@@ -7,18 +7,20 @@ unmodified hardware (Python edition, rev M, OS 5.8), with native code started th
 and the CE C libraries, and writes TI-BASIC programs. The calculator does all of the work
 itself, with no computer attached.
 
-What v2.6, the build on the author's calculator, does:
+## What was measured
 
-- **280 of 1,000 programs right** on the calculator's ten-formula topic menu, measured in the
-  emulator on exactly the programs the calculator writes. The ten formulas were chosen because
-  an earlier model could already write them.
-- **Under 1% right on formulas absent from training.** On 20 held-out formulas, the training
-  recipe v2.6 uses is right about 1 time in 400 (0.24%, averaged over 16 training runs,
-  measured before its training data was cleaned).
-- **About 0.67 tokens per second**, timed on a real calculator for this model shape; v2.6's own
-  figure (0.669) is measured in the emulator.
-- **Byte-identical to the PC reference** on every program compared on hardware: for v2.6, the
-  two programs compared on 21 November.
+- **Release check.** The v2.6 menu supplies a title and input requests. The model completes
+  the program. An earlier model's successes determined which ten formulas made the menu.
+  The host reference generated 100 programs per formula. Running them in CEmu on TI-OS gave
+  [280 passes in 1,000 attempts](https://cwklurks.github.io/calclm/paper/calclm-paper.html#menu-results).
+  Each pass required correct answers on three input sets.
+- **Hardware check.** The two v2.6 program bodies compared on 21 November matched the PC
+  reference byte for byte. Two more, compared on 21 December, matched too. The earlier
+  v2.3-rc2 build with the same model shape ran at 0.67 tokens per second on the calculator.
+  The v2.6 figure of 0.669 comes from CEmu.
+- **Unseen formulas.** In [E10](https://cwklurks.github.io/calclm/paper/calclm-paper.html#s5-12),
+  before training data cleanup, the 60,000-step recipe passed 78 of 32,000 attempts
+  (0.24%) on 20 held-out formulas across 16 training runs. This experiment predates v2.6.
 
 It generalises to almost nothing beyond the formulas it saw often in training; the contribution
 is the engine and the measurement.
@@ -53,12 +55,11 @@ background in AI or statistics.
 
 The numbers come from the paper, as of 21 November 2026. The current release is v2.6, with
 the topic menu, released on 21 November: the hardware-checked v2.6-rc2 bundle, unchanged. A
-release here is the build installed on the author's calculator; it is not distributed. The
-figures at the top are v2.6's.
+release here is the build installed on the author's calculator; it is not distributed.
 
 The older program and speed figures below are v2.3-rc2's, an unreleased candidate whose model is
-the best of 16 training runs of the best recipe that fits the calculator. It was picked after
-the fact, so it flatters the recipe a little.
+the best of 16 training runs of the E10 wide model. Selecting that run after scoring all 16
+flatters the recipe a little.
 
 **Without a prompt** (what the calculator does on its own: a program on a random topic), of 300
 programs about 1 in 3 run cleanly, finishing without an error or a hang and showing something.
@@ -94,16 +95,16 @@ and nearly half run to the 1,024-token cap, about 25 minutes.
   and attempts to shrink its memory needs have not closed the gap. On cleaned training data,
   the bigger model in its device format beat today's shape by 0.92 points, a marginal pass:
   the 95% interval runs from 0.02 to 1.81 points.
-- **Cleaner training data cost no accuracy beyond a preset margin, but did not cut copying.**
+- **E22 met its accuracy margin without demonstrating less copying.**
   Dropping some sources, scrubbing credit and address patterns and removing duplicates left
-  the score within its margin, and copying of real training text did not fall. The cleaned
-  data was adopted for its cleanliness, not for a measured gain.
+  the score within its margin. The project adopted the cleaned data for its cleanliness.
 - **On the calculator's topic menu, picking the right training run matters as much as model
   size.** An exploratory sweep of 64 trained models (68,000 programs) found the bigger model's
   runs 3.3 points ahead of today's shape on average (24.7% against 21.4%). But on fresh
-  programs the best bigger-model run, the best run of today's shape and v2.5-rc1's model tied
-  (28.6%, 28.4% and 28.2%). So the bigger model will not be ported for now, and v2.6 (the
-  build on the author's calculator, 21 November) uses the best run of today's shape. Its
+  programs the selected larger model scored 28.6% against 28.4% for the device-ready model
+  and 28.2% for v2.5-rc1. The larger model's lead over the device-ready model was uncertain
+  (paired 95% interval from -3.2 to +3.6 percentage points). The project deferred the port.
+  The v2.6 build uses the selected six-layer model. Its
   hardware check passed that day, byte-identical on the two programs compared.
 
 ## What is in this repository
@@ -131,19 +132,29 @@ It is made from a private research repository, which keeps the full record.
 
 - **The trained weights and the calculator bundles.** v2.6's weights are not published. The
   model reproduces training text: a review of an earlier model's programs found credit lines
-  that name real people, often minors when they wrote the programs, in 44 of 300, and the
-  cleaned training recipe v2.6 uses still copies real training text in about 1 program in 200
-  (0.54%). Many training sources also carry no licence or a GPL licence (`corpus/CORPUS.md`,
-  "Licensing and terms"). A separate model trained only on licence-clean data is being
-  evaluated as a possible downloadable release.
+  that name real people, often minors when they wrote the programs, in 44 of 300 programs.
+  In one experiment (E22 in the paper), the cleaned recipe copied training text in 87 of
+  16,000 programs (0.54%).
+  In a separate exploratory check of v2.6, a weak local rater flagged a possible name
+  or handle in 49 of 300 unprompted programs. The cleaning process used the same rater
+  during tuning, which limits what the comparison can show. Many training sources also
+  carry no licence or a GPL licence (see “Licensing and terms” in `corpus/CORPUS.md`).
+  An exploratory alternative restricted human programs to selected
+  licence tiers and added synthetic data. It retained the original vocabulary and scrubber
+  lexicon. It got 7 of 1,000 menu programs right, compared with 284 for the v2.6 model on
+  the same prompts and seeds. The project did not release that alternative.
 - **Any program the model generated.** The model sometimes reproduces training text nearly word
   for word, including credit lines with people's names.
 - **The training data.** The corpus collected from ticalc.org, TI-Planet and GitHub, the mined
   seeds and the AI-written programs used in some experiments. It is other people's work and is
   never redistributed. The corpus report (`corpus/CORPUS.md`) describes the sources and their
-  terms, without samples. Removal requests: an author who wants their programs left out of the
-  corpus can open an issue on this repository's GitHub issues
-  (https://github.com/cwklurks/calclm/issues).
+  terms, without samples. The crawlers skipped Cemetech directly. Its files mirrored on
+  ticalc.org were not filtered out. The number of files originating on Cemetech is unknown.
+  Authors and staff acting for them can request removal from the corpus, future training and
+  published material they identify as theirs. The existing v2.6 weights remain unchanged.
+  To ask, open an issue on this repository's GitHub issues
+  (https://github.com/cwklurks/calclm/issues). Avoid including personal details or program
+  text in it.
 - **The TI-OS ROM and emulator state.** The ROM cannot be redistributed.
 - **The research record.** The experiment plans, write-ups, run records, hardware-check
   records, audit scripts, one-off experiment runners and working notes stay private. The paper
@@ -152,13 +163,13 @@ It is made from a private research repository, which keeps the full record.
 ## Exams
 
 Nothing installable is published, so there is no CalcLM to put on a calculator. Running it
-needs a jailbreak (arTIfiCE) to start native code. And for any formula it can write, a
-hand-written program stored on the calculator is faster and always right.
+needs a jailbreak (arTIfiCE) to start native code. A stored program for a known formula
+avoids the generation delay and can be checked in advance.
 
 ## What you can run
 
-You can read everything, including how each number in the paper was produced. Without the
-private files:
+The paper describes the measurements. The original training runs and complete judging
+environment remain private. Here is what you can verify separately.
 
 - **Runs:** the unit tests that need no corpus, model export, ROM or emulator (the others skip
   and say why); the integer reference and the training code on toy models (through their unit
@@ -198,6 +209,9 @@ uv run python -m pytest -p no:cacheprovider -m "not slow"
 - Expect most tests to skip. A fresh clone gives about 1,380 passed, 2,360 skipped and 170
   deselected in a minute or two, and each skip says what it needs: almost always a private
   file, the ROM or the toolchain, otherwise a GPU or an opt-in setting.
+  Those counts are from Linux. On an Apple silicon Mac, 12 tests also fail or stop with an
+  error: five compare training runs with exact hashes recorded on Linux, and seven compile C
+  code that Apple's clang rejects or lays out differently from GCC.
 
 ## Licence
 

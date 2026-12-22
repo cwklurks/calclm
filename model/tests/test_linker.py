@@ -386,7 +386,7 @@ def test_same_seed_same_output(s10):
         assert a == b
 
 
-# ---- port parity with odec2 (preregistered port check) ----------------------------------------
+# ---- port parity with odec2 (port check, rules fixed in advance) ------------------------------
 
 @needs_s10
 @pytest.mark.slow
