@@ -1,17 +1,18 @@
 # What this public export leaves out
 
 This repository is a public export of CalcLM's private research repository, made by
-`tools/public_export.py` from commit `93216c158be8`. CalcLM publishes its paper and its
+`tools/public_export.py` from commit `a861a21324e3`. CalcLM publishes its paper and its
 code. It does not publish v2.6's trained weights (the README says why; a separate
 model trained only on licence-clean data was tried and was far too weak to
-release), programs the model generated, the training data, the TI-OS ROM or emulator
-state, and the research record behind the paper (plans, write-ups, run records,
-working notes) stays private: the paper is the public record. The export publishes
+release), programs the model generated (apart from the few examples in the blog post),
+the training data, the TI-OS ROM or emulator state, and the research record behind the
+paper (plans, write-ups, run records, working notes) stays private: the paper is the
+public record. The export publishes
 only files its allow-list names, leaves out or edits the files described below, and
 was scanned for generated programs, token-id arrays, corpus samples, binaries,
 personal e-mail addresses and private names.
 
-## Left out (689 files)
+## Left out (694 files)
 
 By category, with the export's rules:
 
@@ -25,7 +26,7 @@ By category, with the export's rules:
 - the calculator log (`hw/DEVICE.md`): 1 file. Versions, free memory and installs of unpublished bundles on the author's calculator.
 - install guides (`ce/calclm/INSTALL*.md`): 4 files. For calculator bundles that were never published.
 - a toolchain example (`ce/hello/*`): 3 files. A byte-identical copy of the CE C toolchain's hello-world example, under the toolchain's licence, not CalcLM's; nothing uses it.
-- export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 25 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
+- export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 30 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
 - working notes (`docs/agents/*`): 62 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
 - the public README's source (`README.public.md`): 1 file. Published as README.md.
 
@@ -65,7 +66,7 @@ In 19 published files, the author's first name became
 `<repo>`, other home paths `~/`, and the time zone "local time"; a local rating
 model is named generically. A published file that records the sha256 of a file
 changed here records the changed file's sha256 instead ("sha256 pins").
-Replacements: names 238, home paths 5, sha256 pins 2.
+Replacements: names 239, home paths 5, sha256 pins 2.
 
 ## Mentioned but not published (103 files)
 

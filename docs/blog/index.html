@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A TI-84 that writes its own programs</title>
+<meta name="description" content="A small language model runs on a TI-84 Plus CE and writes TI-BASIC programs. On its ten best formulas, 280 of 1,000 programs gave the right answer.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A TI-84 that writes its own programs">
+<meta property="og:description" content="A small language model runs on a TI-84 Plus CE and writes TI-BASIC programs. On its ten best formulas, 280 of 1,000 programs gave the right answer.">
+<meta property="og:url" content="https://cwklurks.github.io/calclm/blog/">
+<meta property="og:image" content="https://cwklurks.github.io/calclm/blog/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A TI-84 that writes its own programs">
+<meta name="twitter:description" content="A small language model runs on a TI-84 Plus CE and writes TI-BASIC programs. On its ten best formulas, 280 of 1,000 programs gave the right answer.">
+<meta name="twitter:image" content="https://cwklurks.github.io/calclm/blog/share.png">
+<script>document.documentElement.className = "js"</script>
+<style>
+@font-face { font-family: "CalcLM Screen"; src: url(fonts/calclm-screen.woff2) format("woff2"); }
+@font-face { font-family: "Funnel Display"; src: url(fonts/funnel-display.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Funnel Sans"; src: url(fonts/funnel-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --ground: #f7f8f7; --ink: #14211f; --soft: #55625f; --link: #1d4b49; --cast: #dfe5e3;
+  --good: #1746c4; --bad: #c01f1f;
+  --face: "Funnel Sans", system-ui, sans-serif; --big: "Funnel Display", system-ui, sans-serif; --pixel: "CalcLM Screen", ui-monospace, Menlo, monospace;
+  /* the calculator and its screen, the same in light and dark */
+  --case: #1d4b49; --cream: #ece4d3; --cream-lip: #cfc4ac; --mint: #6fb79c; --mint-lip: #8dcdb5;
+  --lcd: #d9eaf2; --lcd-ink: #10191b; --lcd-soft: #4d626b; --lcd-pale: #a9bfca; --lcd-grey: #7f949e; --lcd-line: #b9cfda; --edge: #0f1716; --blue: #1746c4; --red: #c01f1f;
+  --spring: linear(0, 0.0096, 0.0369, 0.1366 5.6%, 0.5476 14.3%, 0.7566 19.2%, 0.9238 24.4%, 1.0384 30%, 1.0732 33.2%, 1.0927 36.7%, 1.0973 41.2%, 1.0861 46.4%, 1.0262 60.9%, 1.0038 69.1%, 0.9927 78.4%, 0.9958 91%, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) { :root { --ground: #161d1c; --ink: #eef2f0; --soft: #a5b2ae; --link: #8dcdb5; --cast: #0e1413; --good: #8fb4ff; --bad: #ff9a8a; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+main { display: block; overflow-x: clip; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1.25rem/1.6 var(--face); overflow-x: clip; }
+a { color: var(--link); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2 { font-family: var(--big); font-weight: 600; margin: 0; }
+h1 { font-size: 5rem; line-height: 1; letter-spacing: -.035em; }
+h1 span { display: block; white-space: nowrap; }
+h2 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -.022em; margin: 5.5rem 0 1.5rem; text-wrap: balance; }
+p { margin: 0 0 1.4em; text-wrap: pretty; }
+code { font: .92em ui-monospace, Menlo, Consolas, monospace; }
+.by, .note { color: var(--soft); font-size: 1.0625rem; line-height: 1.5; }
+.note:empty { display: none; }
+.ok, .no { font-weight: 600; font-variant-numeric: tabular-nums; } .ok { color: var(--good); } .no { color: var(--bad); }
+.sw { display: inline-block; width: .7em; height: .7em; margin-right: .3em; background: var(--lcd-grey); } .sw.m { background: var(--lcd-ink); } .sw.b { background: var(--blue); } .sw.r { background: var(--red); }
+@media (prefers-color-scheme: dark) { .sw { margin: 0 .45em 0 .15em; box-shadow: 0 0 0 .15em var(--lcd); } }
+.say { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 1px; text-underline-offset: .18em; } .say:hover { text-decoration-thickness: 2px; }
+:is(a, button, input, canvas):focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
+
+/* the words on the left, the calculator on the right */
+.beside { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 32rem); justify-content: space-between; column-gap: 4rem; max-width: 80rem; margin: 0 auto; padding: 0 2.5rem; }
+.beside > .words { grid-column: 1; min-width: 0; padding-bottom: 2.5rem; }
+.title { grid-column: 1; grid-row: 1; display: grid; align-items: center; height: 100svh; min-height: 34rem; max-height: 60rem; padding-bottom: 6rem; }
+.hold { grid-column: 2; grid-row: 1 / span 2; position: relative; clip-path: inset(-10rem -10rem 0 -10rem); }
+.hold.alone { grid-row: 1; }
+.calc { position: sticky; top: 3.5rem; container-type: inline-size; margin: 3.5rem 0 -70%; }
+.alone .calc { margin-top: 5.5rem; }
+/* it slips behind this line when its part is over */
+.edge { max-width: 75rem; margin: 0 auto; height: .1875rem; background: var(--ink); }
+
+/* one column for everything else */
+.col { max-width: 47rem; margin: 0 auto; padding: 0 1.5rem; }
+.col > h2:first-child, .words > h2:first-child { margin-top: 5.5rem; }
+
+/* the calculator: every size is a share of its width */
+.case { position: relative; border-radius: 10cqw 10cqw 13cqw 13cqw; background: var(--case); box-shadow: 2.4cqw 2.4cqw 0 var(--cast); }
+.face { padding: 4cqw 7.2cqw 5cqw; text-align: center; color: #e9dcc0; }
+.brand { font: 700 4.6cqw/1.1 "Helvetica Neue", Arial, sans-serif; }
+.model { font: 400 2.4cqw/1.4 "Helvetica Neue", Arial, sans-serif; margin-bottom: 2.4cqw; }
+.calc .bezel { background: var(--cream); border-radius: 5cqw; padding: 4cqw 5cqw; box-shadow: inset 0 -.8cqw 0 var(--cream-lip), 0 .5cqw 0 #12302f; }
+.calc canvas.lcd { display: block; width: 75.6cqw; height: 56.7cqw; box-shadow: 0 0 0 .7cqw var(--edge); }
+canvas.lcd { background: var(--lcd); touch-action: pan-y; }
+.pad { background: var(--mint); border-radius: 1.5cqw 1.5cqw 13cqw 13cqw; padding: 2.4cqw 7.6cqw 8cqw; box-shadow: inset 0 .7cqw 0 var(--mint-lip);
+  display: grid; grid-template-columns: repeat(5, 1fr); column-gap: 2.6cqw; row-gap: 1.5cqw; }
+.cell { position: relative; padding-top: 3.7cqw; }
+.cell small { position: absolute; top: .3cqw; left: 0; right: 0; display: flex; justify-content: center; gap: 1.2cqw; font: 600 2.15cqw/1.3 "Helvetica Neue", Arial, sans-serif; color: #12322f; white-space: nowrap; }
+.cell small b { color: #fff3c9; font-weight: 700; }
+.key { font: 600 1rem/1 "Helvetica Neue", Arial, sans-serif; border: 0; cursor: pointer; color: #fff; background: #26302e;
+  border-radius: .5rem; box-shadow: 0 .375rem 0 #0a1110; transition: transform .45s var(--spring), box-shadow .45s var(--spring);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.key:active, .key.down { transform: translateY(var(--travel, .3125rem)); box-shadow: 0 .0625rem 0 #0a1110; transition-duration: .05s; }
+.cell .key { --travel: 1cqw; display: grid; place-items: center; width: 100%; height: 6.6cqw; padding: 0; font-size: 2.9cqw; font-weight: 500; border-radius: 1.7cqw; box-shadow: 0 1.3cqw 0 #0a1110; }
+.cell .key:active, .cell .key.down { box-shadow: 0 .25cqw 0 #0a1110; }
+.cell.f .key { height: 4.7cqw; font-size: 2.5cqw; }
+.cell.n .key { background: #f5f3ea; color: #14211f; font-size: 4.2cqw; font-weight: 600; box-shadow: 0 1.3cqw 0 #a9a594; }
+.cell.n .key:active, .cell.n .key.down { box-shadow: 0 .25cqw 0 #a9a594; }
+.cell.gold .key { background: #ffc42e; color: #14211f; box-shadow: 0 1.3cqw 0 #b57f00; }
+.cell span.key { cursor: default; }
+.arrows { grid-column: 4 / span 2; grid-row: 2 / span 2; display: grid; place-items: center; }
+.dial { position: relative; width: 25cqw; height: 18cqw; }
+.dial .key { --travel: .8cqw; position: absolute; box-shadow: 0 1.2cqw 0 #0a1110; }
+.dial .key:active, .dial .key.down { box-shadow: 0 .3cqw 0 #0a1110; }
+.dial .key::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border: 1.1cqw solid transparent; }
+.dial .up { left: 6.5cqw; top: 0; width: 12cqw; height: 6.4cqw; border-radius: 6cqw 6cqw 1cqw 1cqw; }
+.dial .dn { left: 6.5cqw; bottom: 0; width: 12cqw; height: 6.4cqw; border-radius: 1cqw 1cqw 6cqw 6cqw; }
+.dial .lt { left: 0; top: 4.6cqw; width: 6cqw; height: 8.4cqw; border-radius: 4cqw 1cqw 1cqw 4cqw; }
+.dial .rt { right: 0; top: 4.6cqw; width: 6cqw; height: 8.4cqw; border-radius: 1cqw 4cqw 4cqw 1cqw; }
+.dial .up::after { border-bottom-color: #fff; border-top-width: 0; } .dial .dn::after { border-top-color: #fff; border-bottom-width: 0; }
+.dial .lt::after { border-right-color: #fff; border-left-width: 0; } .dial .rt::after { border-left-color: #fff; border-right-width: 0; }
+.go .case.thump { animation: thump .5s var(--spring); }
+@keyframes thump { from { transform: translateY(1cqw) rotate(-.35deg); } to { transform: none; } }
+.go .first .case { animation: arrive .95s var(--spring) both; }
+.go .first .case.thump { animation: thump .5s var(--spring); }
+@keyframes arrive { from { transform: translateY(38cqw) rotate(4deg); } to { transform: none; } }
+
+/* a picture: the calculator's screen, laid flat */
+figure { margin: 2.25rem 0 2.5rem; }
+.lay { background: var(--lcd); color: var(--lcd-ink); border: .125rem solid var(--edge); border-radius: .625rem; overflow: hidden; font-size: 1.0625rem; line-height: 1.4; }
+.lay:empty { display: none; }
+.lay canvas { display: block; width: 100%; }
+.sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; padding: .625rem 1.75rem .75rem; border-top: 1px solid var(--lcd-line); }
+.sliders label { display: grid; grid-template-columns: auto 1fr 2.25ch; align-items: center; gap: .875rem; } .sliders output { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+input[type=range] { appearance: none; -webkit-appearance: none; background: none; width: 100%; min-width: 0; height: 2.75rem; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: .25rem; border-radius: 2px; background: var(--lcd-grey); }
+input[type=range]::-moz-range-track { height: .25rem; border-radius: 2px; background: var(--lcd-grey); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.375rem; height: 1.375rem; margin-top: -.5625rem; border-radius: 50%; background: var(--case); transition: transform .4s var(--spring); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.25); transition-duration: .08s; }
+input[type=range]::-moz-range-thumb { width: 1.375rem; height: 1.375rem; border: 0; border-radius: 50%; background: var(--case); }
+.lay :is(button, input):focus-visible { outline-color: var(--case); outline-offset: 2px; }
+
+/* the two tries */
+.try { display: grid; width: 100%; gap: .75rem; padding: 1.125rem 1.25rem 1.25rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.try + .try { border-top: 1px solid var(--lcd-line); } .try:hover { background: #e3f0f6; }
+.try .top { display: flex; align-items: center; gap: .625rem; } .try b { font-weight: 600; } .try .end { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--lcd-soft); }
+.try svg { width: 1rem; height: 1rem; fill: var(--case); }
+.sq { display: grid; grid-template-columns: repeat(41, 1fr); gap: 3px; } .sq i { aspect-ratio: 1; border: 1.5px solid var(--lcd-pale); }
+.sq i.g { background: var(--lcd-grey); border-color: var(--lcd-grey); } .sq i.m { background: var(--lcd-ink); border-color: var(--lcd-ink); }
+.go .sq i.now { animation: pop .45s var(--spring); }
+@keyframes pop { from { transform: scale(2); } to { transform: none; } }
+
+/* three programs */
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; width: min(68rem, 100vw - 5rem); margin-left: 50%; transform: translateX(-50%); }
+.prog { display: flex; flex-direction: column; container-type: inline-size; }
+.prog h3 { margin: 0; padding: .875rem 1rem .75rem; border-bottom: 1px solid var(--lcd-line); font: 600 1.0625rem/1.3 var(--face); }
+.prog pre { margin: 0; padding: 1rem; min-height: 12rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prog code { display: block; font: clamp(.6875rem, 3.6cqw, 1rem)/1.6 var(--pixel); }
+.prog p { margin: auto 0 0; padding: .75rem 1rem .875rem; border-top: 1px solid var(--lcd-line); font-size: 1rem; line-height: 1.4; }
+.lay .ok { color: var(--blue); } .lay .no { color: var(--red); }
+.video { aspect-ratio: 16 / 9; background: var(--edge); }
+/* until the clip is in, its figure and the line introducing it stay hidden */
+figure:has(.video:empty), p:has(+ figure .video:empty) { display: none; }
+.video iframe, .video video { display: block; width: 100%; height: 100%; border: 0; }
+
+/* five weights */
+.sum { display: grid; grid-template-columns: auto repeat(5, 1fr); align-items: center; justify-items: center; gap: .625rem .5rem; padding: 1.5rem 1.75rem 1.25rem; }
+.sum > small { justify-self: start; font-size: 1rem; color: var(--lcd-soft); padding-right: 1rem; } .sum output, .sum span { font: 1.5rem/1 var(--pixel); }
+.wt { width: 3.75rem; height: 3.75rem; border: .1875rem solid var(--lcd-grey); border-radius: .5rem; background: none; color: var(--lcd-ink); font: 1.5rem/1 var(--pixel); cursor: pointer; touch-action: manipulation; transition: transform .45s var(--spring); }
+.wt:hover { transform: scale(1.06); } .wt:active { transform: scale(.9); transition-duration: .06s; }
+.wt[data-w="1"] { background: var(--lcd-ink); border-color: var(--lcd-ink); color: var(--lcd); } .wt[data-w="-1"] { background: var(--lcd-grey); }
+.sum .skip { font-size: 1rem; color: var(--lcd-soft); } .sum .total { grid-column: 1 / -1; justify-self: stretch; display: flex; justify-content: space-between; align-items: center; margin-top: .5rem; padding-top: 1.125rem; border-top: .125rem solid var(--lcd-ink); } .sum .total output { font-size: 2rem; }
+
+.look { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.5rem 2.5rem; padding: 1.5rem 1.75rem; }
+.five { display: grid; justify-items: center; gap: .875rem; } .five div { display: flex; gap: .375rem; } .five .wt { width: 2.75rem; height: 2.75rem; border-width: .125rem; border-radius: .375rem; font-size: 1rem; } .five output { font: 1rem/1.2 var(--pixel); }
+.rows { display: grid; font: 1rem/1 var(--pixel); } .rows div { display: grid; grid-template-columns: 1fr 1fr; padding: .5625rem 1rem; color: var(--lcd-soft); } .rows span + span { text-align: right; } .rows .on { background: var(--lcd-ink); color: var(--lcd); } .rows .cap { font: 1rem/1.2 var(--face); }
+
+/* 150 programs */
+.wall { display: grid; grid-template-columns: repeat(25, 1fr); gap: .25rem; padding: 1.5rem 1.75rem; } .wall i { aspect-ratio: 1; background: var(--red); }
+.go .wall:not(.met) i { background: var(--lcd-pale); }
+.go .wall.met i { animation: turn .5s var(--spring) both; animation-delay: calc(.35s + var(--i) * 12ms); }
+@keyframes turn { from { background: var(--lcd-pale); transform: scale(1); } 1% { background: var(--red); transform: scale(1.45); } to { background: var(--red); transform: none; } }
+
+/* four changes */
+.moves { --name: 13rem; --says: 9rem; display: grid; padding: 1.25rem 1.5rem 1rem; }
+.move { display: grid; grid-template-columns: var(--name) 1fr var(--says); align-items: center; min-height: 3.5rem; }
+.move + .move { border-top: 1px solid var(--lcd-line); }
+.move b { font-weight: 500; } .move .says { text-align: right; font-variant-numeric: tabular-nums; font-size: 1rem; }
+.track { position: relative; height: 100%; } .track > * { position: absolute; top: 50%; }
+.track s { left: calc(min(var(--a), var(--b)) * 10%); width: calc(max(var(--a) - var(--b), var(--b) - var(--a)) * 10%); height: .25rem; margin-top: -.125rem; background: var(--lcd-ink); }
+.track i { width: .875rem; height: .875rem; margin: -.4375rem 0 0 -.4375rem; left: calc(var(--a) * 10%); background: var(--lcd-grey); } .track i + i { left: calc(var(--b) * 10%); background: var(--lcd-ink); }
+.go .moves .track i + i { transition: left .9s var(--spring) var(--d); } .go .moves .track s { transition: opacity .3s calc(var(--d) + .3s); }
+.go .moves:not(.met) .track i + i { left: calc(var(--a) * 10%); } .go .moves:not(.met) .track s { opacity: 0; }
+.axis { display: grid; grid-template-columns: var(--name) 1fr var(--says); border-top: .125rem solid var(--lcd-ink); padding-top: .375rem; font-size: 1rem; color: var(--lcd-soft); font-variant-numeric: tabular-nums; }
+.axis div { grid-column: 2; position: relative; height: 1.5rem; } .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.last { padding-bottom: 5rem; }
+.vh, .table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(.js) :is(.calc, .lay:has(canvas), .sliders, .try, #rate) { display: none; } html:not(.js) .table { position: static; width: auto; height: auto; clip-path: none; }
+.table table { border-collapse: collapse; } .table caption { text-align: left; font-weight: 600; white-space: nowrap; } .table th { text-align: left; font-weight: 400; } .table :is(th, td) { padding: .25rem 1.5rem .25rem 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1180px) {
+  .beside { padding: 0 2rem; column-gap: 3rem; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); } h1 { font-size: 3.75rem; }
+}
+@media (max-width: 960px) {
+  .beside { display: block; max-width: 47rem; padding: 0 1.5rem; }
+  .title { display: block; height: auto; min-height: 0; padding: 4rem 0 2.5rem; } h1 { font-size: 4.5rem; }
+  .hold { clip-path: none; } .calc, .alone .calc { position: relative; top: 0; max-width: 34rem; margin: 0 auto; } .words { padding-top: 3rem; }
+  .calc .low { display: none; } .calc .case { box-shadow: none; } .calc :is(.case, .pad) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } .calc .pad { padding-bottom: 5cqw; }
+  .hold { border-bottom: .1875rem solid var(--ink); } .edge { display: none; } .alone { margin-top: 3rem; } .beside > .words { padding-bottom: 0; }
+  .three { grid-template-columns: 1fr; width: auto; margin-left: 0; transform: none; } .prog pre { min-height: 0; }
+}
+@media (max-width: 600px) {
+  body { font-size: 1.125rem; } .beside, .col { padding: 0 1rem; }
+  h1 { font-size: 3.25rem; } h2, .col > h2:first-child, .words > h2:first-child { font-size: 1.75rem; margin: 4rem 0 1rem; } .title { padding: 2.75rem 0 2rem; }
+  .hold { margin: 0 -1rem; overflow-x: clip; } .calc, .alone .calc { width: 112vw; max-width: none; margin-left: calc(50% - 56vw); } .words { padding-top: 2.25rem; }
+  .sliders { grid-template-columns: 1fr; gap: 0; padding: .5rem 1rem; } .sliders label { grid-template-columns: 3.75rem 1fr 2.25ch; }
+  .try { padding: 1rem; } .sq { gap: 2px; } .sq i { border-width: 1px; }
+  .sum { grid-template-columns: repeat(5, 1fr); padding: 1.125rem .75rem 1rem; gap: .5rem .25rem; } .sum > small { grid-column: 1 / -1; padding: 0; } .sum .wt { width: 3rem; height: 3rem; font-size: 1rem; } .sum > output, .sum > span { font-size: 1rem; } .sum .skip { font-size: .75rem; }
+  .look { grid-template-columns: 1fr; gap: 1rem; padding: 1.125rem .75rem; } .wall { grid-template-columns: repeat(15, 1fr); padding: 1rem; }
+  .moves { padding: .875rem 1rem; } .move { grid-template-columns: 1fr auto; padding: .625rem 0 .25rem; } .move .track { grid-column: 1 / -1; grid-row: 2; height: 2rem; margin: 0 .5rem; } .axis { display: block; } .axis div { margin: 0 .5rem; } .axis span:last-child { transform: translateX(calc(-100% + .5rem)); }
+}
+@media (max-width: 380px) { h1 { font-size: 2.625rem; } .try { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+
+<div class="beside">
+  <div class="title"><h1><span>A TI-84 that</span> <span>writes its own</span> <span>programs</span></h1></div>
+  <div class="hold"><div class="calc first" data-calc="main"></div></div>
+  <div class="words">
+    <p class="by">By cwklurks, December 2026</p>
+    <p>I pick “Cylinder volume” from a menu on my TI-84 Plus CE and press ENTER. The calculator types the start of a program by itself: a title, and a line that asks for a radius and a height. Then a language model called CalcLM writes the rest. It runs on the calculator, with no computer attached and no internet.</p>
+    <p>A language model writes by guessing what comes next, over and over. It’s the same basic thing as a chatbot, but this one is tiny, and all it writes is calculator programs. Each guess adds one token, which is about one keypress or menu pick, like <code>Disp</code>, π or the letter R.</p>
+    <p>A minute and 35 seconds later the program is done. I run it, type in a radius of 2 and a height of 3, and it shows <span class="ok">37.69911184</span>, which is right. <span id="rate">(The calculator on this page runs ten times faster than mine. <button class="say" id="real" type="button">Watch it at real speed</button>.)</span></p>
+    <p id="second">Then I ask for exactly the same thing again. The model picks at random from its best guesses, so a second try can come out differently. This one takes a minute and 51 seconds and shows <span class="no">12.56637061</span>, which is a third of the right answer.</p>
+    <p>Here are both tries, with one square for each token. The <i class="sw"></i>grey ones were typed by the calculator and the <i class="sw m"></i>dark ones were written by the model. Press one to watch it again.</p>
+    <figure><div class="lay">
+    <button class="try" id="s81" type="button" aria-label="Watch the first try again. 47 tokens from the calculator, 24 from the model, 1:35, 37.69911184, right.">
+      <span class="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.7v16.6a1 1 0 0 0 1.5.86l14-8.3a1 1 0 0 0 0-1.72l-14-8.3A1 1 0 0 0 6 3.7Z"/></svg><b>First try</b><span class="end">1:35, <span class="ok">37.69911184</span></span></span><span class="sq" data-g="47" data-m="24"></span></button>
+    <button class="try" id="s151" type="button" aria-label="Watch the second try again. 47 tokens from the calculator, 35 from the model, 1:51, 12.56637061, wrong.">
+      <span class="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.7v16.6a1 1 0 0 0 1.5.86l14-8.3a1 1 0 0 0 0-1.72l-14-8.3A1 1 0 0 0 6 3.7Z"/></svg><b>Second try</b><span class="end">1:51, <span class="no">12.56637061</span></span></span><span class="sq" data-g="47" data-m="35"></span></button>
+    </div></figure>
+    <p>I chose these two from 200 tries, to show one that’s right and one that’s wrong. Most cylinder tries come out right: 85 out of 100 in the test further down.</p>
+    <p>The first 47 tokens are the same both times. More than half of the wait is the calculator going through those, because the model has to read them before it can add anything.</p>
+  </div>
+</div>
+<div class="edge"></div>
+
+<div class="col">
+  <h2>What went wrong the second time?</h2>
+  <p>I asked for a cylinder and got the formula for a cone. Here are both shapes at the same size, with the answer each formula gives. Change the size and see if the two ever agree.</p>
+  <figure><div class="lay"><canvas id="solids" role="img"></canvas>
+    <div class="sliders"><label>Radius <input id="rad" type="range" min="1" max="4" step="0.5" value="2"><output for="rad">2</output></label><label>Height <input id="hei" type="range" min="1" max="5" step="0.5" value="3"><output for="hei">3</output></label></div>
+  </div></figure>
+  <p>They never do. A cone always holds a third as much, so the program is wrong for every cylinder. But it runs without an error, asks for the right two numbers and prints something believable. You’d have to already know the answer to catch it.</p>
+  <p>That’s why a program only counts as right on this page if it shows the correct answer for three different sets of inputs.</p>
+  <p>The cone probably came from the training data, which is the pile of real calculator programs the model learned from. Four lines of this program, including the formula, match one of those exactly.</p>
+
+  <h2>What do its programs look like?</h2>
+  <p>Here are those two, plus one for the area of a circle. The model copies a lot, so under each one is how much of its writing matches a single program it learned from, token for token and in a row.</p>
+  <figure class="three">
+  <div class="lay prog">
+    <h3>Cylinder volume, first try</h3>
+    <pre><code>ClrHome
+Disp &quot;CYLINDER VOLUME&quot;,&quot;RADIUS R, HEIGHT H&quot;
+Prompt R,H
+πR²H→V
+Disp &quot;VOLUME IS:&quot;,V
+Pause </code></pre>
+    <p><span class="ok">Right.</span> 20 of the model’s 24 tokens match.</p>
+  </div>
+  <div class="lay prog">
+    <h3>Circle area</h3>
+    <pre><code>ClrHome
+Disp &quot;CIRCLE AREA&quot;,&quot;RADIUS R&quot;
+Prompt R
+πR²→A
+Disp A</code></pre>
+    <p><span class="ok">Right.</span> All 8 of the model’s tokens match.</p>
+  </div>
+  <div class="lay prog">
+    <h3>Cylinder volume, second try</h3>
+    <pre><code>ClrHome
+Disp &quot;CYLINDER VOLUME&quot;,&quot;RADIUS R, HEIGHT H&quot;
+Prompt R,H
+πR²→A
+(πR²H)/3→V
+Disp &quot;VOLUME IS&quot;,V
+Pause 
+Stop</code></pre>
+    <p><span class="no">Wrong.</span> 30 of the model’s 35 tokens match.</p>
+  </div>
+  </figure>
+  <p>So even the two right ones are mostly code the model had already seen.</p>
+  <p>Here are both cylinder programs being written on the real calculator.</p>
+  <figure><div class="lay"><div class="video"><!--VIDEO--></div></div></figure>
+
+  <h2>How often is it right?</h2>
+  <p>Two tries don’t tell you much, so I had the model write 1,000 programs, 100 for each of the ten formulas on its menu. An emulator, which is a software copy of the calculator, ran them all. Each square is one program, and the <i class="sw b"></i>blue ones are right.</p>
+  <figure><div class="lay"><canvas id="many" role="img" aria-label="Ten blocks of 100 squares, one block for each formula. The numbers are in the table that follows."></canvas></div>
+  <div class="table"><table><caption>Right programs out of 100, by formula</caption><thead><tr><th scope="col">Formula</th><th scope="col">Right</th></tr></thead><tbody><tr><th scope="row">Cylinder volume</th><td>85</td></tr><tr><th scope="row">Circle area</th><td>81</td></tr><tr><th scope="row">Hypotenuse</th><td>26</td></tr><tr><th scope="row">Fahrenheit to Celsius</th><td>22</td></tr><tr><th scope="row">Ohm's law</th><td>21</td></tr><tr><th scope="row">Quadratic root</th><td>12</td></tr><tr><th scope="row">Sphere volume</th><td>11</td></tr><tr><th scope="row">Heat energy</th><td>10</td></tr><tr><th scope="row">Average speed</th><td>9</td></tr><tr><th scope="row">Celsius to Fahrenheit</th><td>3</td></tr></tbody></table></div></figure>
+  <p>That’s 280 out of 1,000, or 28%, and cylinders and circles make up 166 of them. It’s also the model’s best case. Those ten formulas are on the menu because an earlier version could already write them.</p>
+
+  <h2>What about other formulas?</h2>
+  <p>I also set aside 20 formulas just for testing, and never used them to make anything the model trains on. Then 16 models trained the same way as mine, on an earlier version of the data, wrote 32,000 programs for those 20. Every one is a dot here. The <i class="sw b"></i>blue ones are right, and they’re drawn bigger so you can find them.</p>
+  <figure><div class="lay"><canvas id="fresh" role="img" aria-label="32,000 small dots, one for each program. 78 are blue, for right."></canvas></div></figure>
+  <p>There are 78 blue ones, which is about a quarter of one percent. Even those may not all be new, because the real calculator programs in the training data could include some of the 20 formulas. (One of them, heat energy, is also on the menu.) Either way, the model mostly repeats a few formulas it remembers, and it almost never works out a new one.</p>
+
+  <h2>How does it fit on a calculator?</h2>
+  <p>Most of the model is 3.74 million numbers called weights, and it goes through all of them for every token. A weight says how much one input should count. Normally you multiply each input by its weight and add up the results, which is a lot of multiplying for a 48 MHz calculator.</p>
+  <p>In this model each of those weights is −1, 0 or +1, so there’s nothing to multiply. The calculator subtracts the input, skips it or adds it. Press a weight to change it.</p>
+  <figure><div class="lay sum" id="sum" role="group" aria-label="Five inputs and their weights"></div></figure>
+  <p>Weights this simple also take up very little room. Five of them have 243 possible combinations, and one byte can hold 256 different values, so five weights fit in a byte. The whole model, including the parts that aren’t packed this way, is just under 1 MB. It stays in the calculator’s storage and is read from there, because the working memory is only about 150 KB, less than one phone photo.</p>
+  <p>The packing saves time too. For each group of five inputs, the calculator first writes out a table with the sum for every one of the 243 combinations. After that it never has to go weight by weight. It takes the byte, finds that row and reads off the sum. Here’s part of the table for the five inputs above. Change a weight to land on a different row.</p>
+  <figure><div class="lay look" id="look" role="group" aria-label="Looking up the sum in a table"></div></figure>
+  <p>Filling in the table takes time, but many groups of weights use the same five inputs, and they all share it. With that, the calculator gets through about three tokens every four seconds.</p>
+  <p>Other people have done parts of this. <a style="white-space:nowrap" href="https://github.com/tornadus/ez80ai">eZ80-ai</a> got a small chat model going on this same calculator in April 2026, and packing five weights into a byte is an older idea too.</p>
+
+  <h2>Did it learn the math?</h2>
+  <p>In October, about a month before this version, it looked like it had. The math test back then was easier: a program passed if it asked for a number, calculated something and showed a result that changed with the input. When 3,000 practice programs were added to the training data, the share that passed went from about 2% to 26%.</p>
+  <p>That test compared three versions of the training data, so 50 passing programs from each were checked one by one. Each square is one of them, and <i class="sw r"></i>red means it used the wrong formula.</p>
+  <figure><div class="lay wall" id="wall" role="img" aria-label="150 squares, all of them red."></div></figure>
+  <p>All 150 were wrong, and 130 of them weren’t really doing math at all, just things like garbled menus or random sums under labels that made no sense. The practice programs had taught the model what a math program looks like, but not the formulas. One worked out the area of a circle as πR³.</p>
+
+  <h2>What made it better?</h2>
+  <p>After that, the test changed to checking answers. It covers 40 formulas, where the menu only has ten the model could already manage, so the scores are far below 28%. Models trained like the one on my calculator get 5.25% on average, and the project’s goal is 10%.</p>
+  <p>Here are four things that were tried on the way. Two of them helped: training for four times as long, and a wider model, which has more weights. Having it imitate a bigger model made no clear difference, because a drop that small could be chance. Drilling it on 212 practice problems hurt. It got better at those and lost formulas it used to know.</p>
+  <p>In each row, <i class="sw"></i>grey is the average without the change and <i class="sw m"></i>dark is the average with it. The rows started from different versions of the model, so only compare the two squares in one row.</p>
+  <figure><div class="lay moves" id="moves">
+    <div class="move" style="--a:3.41;--b:4.73;--d:0.0s"><b>Training 4 times longer</b><div class="track" aria-hidden="true"><s></s><i></i><i></i></div><div class="says">3.41% to 4.73%</div></div>
+    <div class="move" style="--a:2.21;--b:3.51;--d:0.2s"><b>A wider model</b><div class="track" aria-hidden="true"><s></s><i></i><i></i></div><div class="says">2.21% to 3.51%</div></div>
+    <div class="move" style="--a:3.53;--b:2.98;--d:0.4s"><b>Copying a bigger model</b><div class="track" aria-hidden="true"><s></s><i></i><i></i></div><div class="says">3.53% to 2.98%</div></div>
+    <div class="move" style="--a:3.71;--b:1.2;--d:0.6s"><b>Drilling 212 problems</b><div class="track" aria-hidden="true"><s></s><i></i><i></i></div><div class="says">3.71% to 1.20%</div></div>
+    <div class="axis" aria-hidden="true"><div><span style="left:0">0</span><span style="left:50%">5%</span><span style="left:100%">10%, the goal</span></div></div>
+  </div></figure>
+  <p>The model on my calculator has both of the changes that helped. <a href="../paper/calclm-paper.html">The paper</a> has the rest of the experiments, including the many that failed.</p>
+</div>
+
+<div class="beside">
+  <div class="words last">
+    <h2>Can I try it?</h2>
+    <p>No, because the model repeats some of what it was trained on. When an earlier version was reviewed, 44 of its 300 programs had credit lines naming real people, and many of them were minors when they wrote their programs. The training data has been cleaned since then, and the same check found no credit lines in 300 programs from the current model. But a rougher check, for anything that looks like a name or handle, still flagged 49 of them, down from 82. The model also still copies, so it stays private.</p>
+    <p>A version limited to programs with suitable licences, plus some AI-written ones, got only 7 out of 1,000 on the menu.</p>
+    <p>The training programs came from ticalc.org, TI-Planet and public GitHub repositories. Cemetech’s site was skipped because it opts out of AI training, but copies of Cemetech files on ticalc.org weren’t filtered out. If you wrote one of these programs and want it left out of future training, or something on this page is yours and you want it taken down, <a href="https://github.com/cwklurks/calclm/issues">open an issue</a>.</p>
+    <p>Running CalcLM also takes a jailbreak called arTIfiCE, because the calculator won’t start this kind of code by itself. If you just need the volume of a cylinder, you can type πR²H on the home screen.</p>
+    <p class="by"><a href="../paper/calclm-paper.html">Paper</a> and <a href="https://github.com/cwklurks/calclm">code</a>. This page is released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </div>
+  <div class="hold alone"><div class="calc" data-calc="home"></div></div>
+</div>
+
+</main>
+<div class="vh" aria-live="polite" id="live"></div>
+<script src="runs.js"></script>
+<script src="blog.js"></script>
+</body>
+</html>

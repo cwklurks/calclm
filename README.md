@@ -27,7 +27,7 @@ is the engine and the measurement.
 
 **This is a research project, not a product.** There is no app to download or install. This
 repository holds the paper and the code. It does not hold the trained model, and no program the
-model wrote.
+model wrote apart from the few examples in the blog post.
 
 The paper is the full account:
 [CalcLM: a ternary transformer that writes TI-BASIC on a TI-84 Plus CE](https://cwklurks.github.io/calclm/paper/calclm-paper.html),
@@ -36,6 +36,8 @@ on the project's GitHub Pages site. In this repository it is
 download it (Raw, then save) or clone the repository, and open the file in a browser. It covers
 the whole project, every experiment, and has a plain-language view for readers without a
 background in AI or statistics.
+
+A shorter account is the blog post, [A TI-84 that writes its own programs](https://cwklurks.github.io/calclm/blog/).
 
 ## What it is
 
@@ -143,8 +145,9 @@ It is made from a private research repository, which keeps the full record.
   licence tiers and added synthetic data. It retained the original vocabulary and scrubber
   lexicon. It got 7 of 1,000 menu programs right, compared with 284 for the v2.6 model on
   the same prompts and seeds. The project did not release that alternative.
-- **Any program the model generated.** The model sometimes reproduces training text nearly word
-  for word, including credit lines with people's names.
+- **Any program the model generated, apart from the few examples in the blog post.** The model
+  sometimes reproduces training text nearly word for word, including credit lines with people's
+  names.
 - **The training data.** The corpus collected from ticalc.org, TI-Planet and GitHub, the mined
   seeds and the AI-written programs used in some experiments. It is other people's work and is
   never redistributed. The corpus report (`corpus/CORPUS.md`) describes the sources and their
