@@ -460,10 +460,28 @@ const sums = () => {
   keys.append(...b); five.append(keys, byte); $("look").append(five, rows); put();
 };
 
+/* ---- the engine: one square for each tick, each million ticks or each KB ------------------------- */
+const small = matchMedia("(max-width: 700px)"), SVG = "http://www.w3.org/2000/svg";
+// squares a to b of a block that fills column by column; the last one can be part of a square
+const block = (cols, rows, parts) => {
+  const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", `0 0 ${cols} ${rows}`); s.setAttribute("aria-hidden", "true");
+  for (const [a, b, set] of parts) { let d = ""; for (let i = a; i < b; i++) d += `M${Math.floor(i / rows) + .07} ${i % rows + .07}h${.86 * Math.min(1, b - i)}v.86h${-.86 * Math.min(1, b - i)}z`; const p = document.createElementNS(SVG, "path"); p.setAttribute("d", d); set(p); s.append(p); }
+  return s;
+};
+document.querySelectorAll(".cuts").forEach(f => {
+  const rows = +f.dataset.rows, cols = +f.dataset.cols, cls = c => p => p.setAttribute("class", c); let was = 0;
+  f.querySelectorAll(".cut").forEach((d, i) => { const n = +d.dataset.n, top = Math.max(was, n), v = block(cols, rows, [[Math.ceil(n), top, cls("was")], [0, n, cls("is")], [Math.ceil(n), top, cls("gone")]]); v.style.setProperty("--i", i); d.append(v); was = n; });
+});
+const pools = () => document.querySelectorAll(".pool").forEach(d => {
+  d.querySelector("svg")?.remove(); const rows = d.classList.contains("wide") ? small.matches ? 20 : 10 : small.matches ? 4 : 6; let at = 0;
+  const parts = [...d.querySelectorAll("li")].map(l => { const a = at; at += +l.dataset.n; return [a, at, p => { p.dataset.p = l.dataset.p; }]; }), cols = Math.ceil(at / rows), v = block(cols, rows, parts); v.style.width = `calc(${cols} * var(--cell))`; d.querySelector("h4").after(v);
+});
+pools(); small.addEventListener("change", pools);
+
 /* ---- put it together --------------------------------------------------------------------------- */
 document.querySelectorAll("[data-g]").forEach(d => d.append(...Array.from({ length: +d.dataset.g + +d.dataset.m }, (_, i) => el("i", i < +d.dataset.g ? "g" : "m"))));
 $("wall").append(...Array.from({ length: 150 }, (_, i) => { const s = el("i"); s.style.setProperty("--i", i); return s; }));
-const meet = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("met"); meet.unobserve(e.target); } }, { threshold: .5 }); meet.observe($("wall"));
+const meet = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("met"); meet.unobserve(e.target); } }, { threshold: .5 }); meet.observe($("wall")); document.querySelectorAll(".cuts").forEach(e => meet.observe(e));
 document.querySelectorAll("[data-calc]").forEach(r => { calcs[r.dataset.calc] = new Calc(r); });
 const main = calcs.main; main.show(replay); calcs.home.show(home);
 for (const c of Object.values(calcs)) c.scr.onmeet = () => c.scene.meet?.();
@@ -484,6 +502,7 @@ const peek = o => on => { replay.look(on ? o : null); if (o.show !== "answer") m
 const LIGHTS = {
   given: peek({ show: "given" }), model: peek({ show: "model" }), tokens: peek({ show: "tokens" }), right: peek({ show: "answer", seed: 81 }), wrong: peek({ show: "answer", seed: 151 }),
   pour: spring(solids, "fill"), all: spring(many, "all"), pair: spring(many, "pair"), flood: on => fresh.set(on ? 0 : 1),
+  keys: mark("mem", "keys"), values: mark("mem", "values"), tables: mark("mem", "tables"),
   junk: mark("wall", "junk"), cube: mark("wall", "cube"),
 };
 let lit = null, held = false, soon = 0;

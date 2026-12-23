@@ -1,7 +1,7 @@
 # What this public export leaves out
 
 This repository is a public export of CalcLM's private research repository, made by
-`tools/public_export.py` from commit `da93e4aaf6f6`. CalcLM publishes its paper and its
+`tools/public_export.py` from commit `dece485ad459`. CalcLM publishes its paper and its
 code. It does not publish v2.6's trained weights (the README says why; a separate
 model trained only on licence-clean data was tried and was far too weak to
 release), programs the model generated (apart from the few examples in the blog post),

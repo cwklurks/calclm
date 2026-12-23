@@ -111,6 +111,16 @@ figure:has(.video:empty), p:has(+ figure .video:empty) { display: none; }
 .look { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.5rem 3rem; } .five { display: grid; justify-items: center; gap: 1rem; position: relative; top: -.5rem; } .five div { display: flex; gap: .375rem; } .five .wt { width: 2.75rem; height: 2.75rem; border-width: .125rem; border-radius: .375rem; font-size: 1rem; } .five output { font: 1.25rem/1.3 var(--pixel); }
 .rows { display: grid; font: 1.25rem/1.3 var(--pixel); } .rows div { display: grid; grid-template-columns: 1fr 1fr; padding: .5rem .875rem; border-radius: .25rem; color: var(--soft); } .rows span + span { text-align: right; } .rows .on { background: var(--ink); color: var(--ground); } .rows .cap { font: 1.125rem/1.3 var(--face); }
 
+/* one square for each tick, each million ticks or each KB */
+.row h3, .part h3 { font-size: 2.125rem; line-height: 1.1; margin-bottom: 1.25rem; text-wrap: balance; } .part { margin-top: 5.5rem; } .part > h3 { grid-column: 1 / -1; } .part > .txt { grid-row: 2; } .part > .pic { grid-row: 3; } .row:has(h3) { margin-top: 5.5rem !important; }
+figcaption { color: var(--soft); font-size: 1.0625rem; } figure svg { display: block; overflow: visible; }
+.cuts { display: grid; gap: 1.5rem; } .cut { display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; row-gap: .5rem; align-items: baseline; } .cut b { font: 600 1.75rem/1 var(--big); letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .cut span { font-size: 1.125rem; } .cut svg { grid-column: 1 / -1; width: 100%; }
+.cut .was { fill: var(--pale); } .cut .is { fill: var(--ink); } .cut .gone { fill: var(--ink); opacity: 0; } .go .cuts:not(.met) .gone { opacity: 1; } .go .cuts.met .gone { transition: opacity .5s var(--out); transition-delay: calc(.25s + var(--i) * .22s); }
+.mem { container-type: inline-size; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 3.5rem; --cell: 1cqw; } .mem figcaption { grid-column: 1 / -1; }
+.pool h4 { margin: 0 0 .75rem; font: 600 1.25rem/1.2 var(--big); letter-spacing: -.01em; } .pool.wide { grid-column: 1 / -1; } .pool ul { list-style: none; margin: .875rem 0 0; padding: 0; font-size: 1.0625rem; line-height: 1.6; } .pool li { cursor: default; width: fit-content; } .pool li::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .5em; border-radius: .125rem; background: var(--c); vertical-align: -.04em; }
+.pool svg path { fill: var(--c); transition: opacity .16s; } .pool li { transition: opacity .16s; } .pool [data-p] { --c: #a3b4bc; } .pool [data-p=model] { --c: var(--ink); } .pool [data-p=keys] { --c: var(--pad); } .pool [data-p=values] { --c: #74b598; } .pool [data-p=tables] { --c: var(--gold); } .pool :is([data-p=program], [data-p=screen]) { --c: #6d828c; } .pool [data-p=free] { --c: var(--pale); }
+.mem[data-show=keys] [data-p]:not([data-p=keys]), .mem[data-show=values] [data-p]:not([data-p=values]), .mem[data-show=tables] [data-p]:not([data-p=tables]) { opacity: .2; }
+
 /* 150 programs */
 .wall { display: grid; grid-template-columns: repeat(15, 1fr); gap: .375rem; } .wall i { aspect-ratio: 1; border-radius: .125rem; background: var(--red); transition: opacity .16s; }
 .go .wall:not(.met) i { background: var(--pale); } .go .wall.met i { animation: turn .45s var(--out) both; animation-delay: calc(.3s + var(--i) * 9ms); } @keyframes turn { from { background: var(--pale); transform: none; } 1% { background: var(--red); transform: scale(1.35); } to { background: var(--red); transform: none; } }
@@ -123,13 +133,14 @@ html:not(.js) :is(.calc, .pic:has(canvas) canvas, .sum, .look, .wall, .try, #rat
 @media (max-width: 1180px) { section { width: calc(100% - 4rem); } h1 { font-size: 5rem; } h2 { font-size: 3.25rem; } .beside { grid-template-columns: minmax(0, 1fr) var(--w); column-gap: 3rem; --w: 25rem; } :is(.row, .duo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; } .three { column-gap: 2rem; } }
 @media (max-width: 960px) {
   section { margin-top: 7rem; } h1 { font-size: 3.5rem; } h2 { font-size: 3rem; } .beside { --w: 20rem; column-gap: 2.5rem; } .title { padding-top: 4rem; }
-  .row { display: block; } h2 span { display: block; } .duo { display: block; } .duo > .pic { margin: 2.5rem 0; } .row > .pic { position: static; margin: 2.5rem 0; } .row > .txt + .pic + .txt { margin-top: 0; } .row + .row { margin-top: 1.25rem; }
+  .row { display: block; } h2 span { display: block; } .duo { display: block; } .duo > .pic { margin: 2.5rem 0; } .row > .pic { position: static; margin: 2.5rem 0; } .row > .txt + .pic + .txt { margin-top: 0; } .row + .row { margin-top: 1.25rem; } .part > .txt + .txt { margin-top: 1.25rem; } .part, .row:has(h3) { margin-top: 4rem !important; } .mem { grid-template-columns: 1fr 1fr; gap: 2.5rem 1.5rem; }
 }
 @media (max-width: 700px) {
   body { font-size: 1.125rem; } section { width: calc(100% - 2.5rem); margin-top: 5.5rem; } h1 { font-size: min(3.5rem, 14vw); } h2 { font-size: 2.375rem; margin-bottom: 1.25rem; } main { padding-bottom: 3rem; }
   .beside { display: block; } .title { padding: 2.25rem 0 1.75rem; } .story { margin-top: 0; } .hold { width: 100%; max-width: 24rem; margin: 0 auto; } .calc, .alone .calc { position: relative; top: 0; margin: 0; } .alone { margin-top: 2.5rem; } .foot { margin-top: 2.5rem; } .story > .words { padding-top: 2.25rem; }
   .sq { gap: .1875rem; } .three { display: block; } .prog { display: block; } .prog + .prog { margin-top: 2.75rem; } .prog pre { margin: 1rem 0; } :is(section, .duo) > .pic { margin: 2rem 0; }
   .sum { grid-template-columns: repeat(5, auto); gap: .75rem .25rem; } .sum > small { grid-column: 1 / -1; padding: 0; } .wt { width: 3.25rem; height: 3.25rem; font-size: 1.125rem; } .sum output, .sum span { font-size: 1.25rem; } .sum .skip { font-size: 1rem; } .sum .total output { font-size: 2.25rem; }
+  .row h3, .part h3 { font-size: 1.75rem; margin-bottom: 1rem; } .cuts { gap: 1.25rem; } .cut b { font-size: 1.5rem; } .cut span { font-size: 1rem; } .mem { grid-template-columns: 1fr; gap: 2rem; --cell: 2cqw; }
   .look { grid-template-columns: 1fr; } .five { top: 0; } .wall { gap: .25rem; }
 }
 /* on a phone the calculator's screen stays at the top while its story scrolls under it */
@@ -177,8 +188,68 @@ html:not(.js) :is(.calc, .pic:has(canvas) canvas, .sum, .look, .wall, .try, #rat
 </section>
 
 <section>
+  <h2>How it fits in under 1 MB</h2>
+  <div class="row">
+  <div class="txt"><p>Most of the model is 3.74 million numbers called weights, and it goes through all of them for every token. A weight says how much one input should count. Normally you multiply each input by its weight and add up the results, which is a lot of multiplying for a 48 MHz calculator.</p>
+  <p>In this model each of those weights is −1, 0 or +1, so there’s nothing to multiply. The calculator subtracts the input, skips it or adds it. Press a weight to change it.</p></div>
+  <div class="pic sum" id="sum" role="group" aria-label="Five inputs and their weights"></div>
+  </div>
+  <div class="row">
+  <div class="txt"><p>Weights this simple also take up very little room. Five of them have 243 possible combinations, and one byte can hold 256 different values, so five weights fit in a byte. The whole model, including the parts that aren’t packed this way, is just under 1 MB. It stays in the calculator’s storage and is read from there.</p>
+  <p>The packing saves time too. For each group of five inputs, the calculator first writes out a table with the sum for every one of the 243 combinations. After that it never has to go weight by weight. It takes the byte, finds that row and reads off the sum. Here’s part of the table for the five inputs above. Change a weight to land on a different row.</p></div>
+  <div class="pic look" id="look" role="group" aria-label="Looking up the sum in a table"></div>
+  <div class="txt"><p>Filling in the table takes time, but up to 1,152 groups of weights use the same five inputs, and they all share it. Five is also the most that fits. Six weights would have 729 combinations, too many for one byte.</p></div>
+  </div>
+  <div class="row">
+  <div class="txt"><h3>How fast one lookup is</h3>
+  <p>The calculator’s clock ticks 48 million times a second. On an earlier, smaller model, the loop that reads the tables took about 65 ticks per weight when it was written in C. In assembly, the processor’s own instructions, it took about 11. Running that code from storage brought it to about 7.4.</p>
+  <p>That leaves out filling in the tables. With it included, the table work at today’s size takes about 9.5.</p>
+  <p>Other people have done parts of this. <a style="white-space:nowrap" href="https://arxiv.org/abs/2407.00088">T-MAC</a> and <a href="https://arxiv.org/abs/2502.11880">bitnet.cpp</a> also read sums from tables, on ordinary computers. Their tables usually stop at 16 entries, so that one instruction can do many lookups at once. This calculator reads one sum at a time from memory, so its tables can be as big as a byte allows. <a style="white-space:nowrap" href="https://github.com/tornadus/ez80ai">eZ80-ai</a> got a small chat model going on this same calculator in April 2026, and packing five weights into a byte is an older idea too.</p></div>
+  <figure class="pic cuts" data-rows="2" data-cols="34">
+  <div class="cut" data-n="68"><b>65 to 68</b><span>Written in C</span></div>
+  <div class="cut" data-n="11"><b>10.6 to 11.0</b><span>In assembly</span></div>
+  <div class="cut" data-n="7.5"><b>7.3 to 7.5</b><span>Run from storage</span></div>
+  <figcaption>Ticks per weight, one square each. Older, smaller model, timed in the emulator.</figcaption></figure>
+  </div>
+  <div class="row">
+  <div class="txt"><h3>From 230 million ticks to 44 million</h3>
+  <p>That smaller model once needed 230 million ticks for its first token, almost five seconds. The table loop was already in assembly, but everything around it was still in C. The biggest saving on that token, 99 million ticks, came from putting the code that rounds and scales the results in assembly. In C it used 32-bit numbers, which this processor can only handle through slow helper functions.</p>
+  <p>The last step was running the assembly from storage instead of memory. Fetching something new from storage is slow, about 197 ticks for 32 bytes. But the calculator keeps 8 KB of what it just read close by, and a byte from there costs 2 or 3 ticks, against 4 from memory. The loops are short enough to stay in those 8 KB.</p>
+  <p>At today’s size, the first token takes about 59 million ticks and the 256th about 77 million, or 0.8 and 0.6 tokens a second. It slows down because the model looks back at the tokens before it, and by the 256th that’s 29% of the work. Filling and reading the tables is 46%.</p>
+  <p>Those are from the emulator too, on an earlier model of the same size. On three whole programs, the emulator and the calculator agreed on the speed to two decimal places. There’s more on the emulator timings in the <a href="https://github.com/cwklurks/calclm/blob/main/ce/BENCH.md">loop benchmarks</a> and the <a href="https://github.com/cwklurks/calclm/blob/main/ce/calclm/README.md">engine notes</a>.</p></div>
+  <figure class="pic cuts" data-rows="3" data-cols="77">
+  <div class="cut" data-n="230"><b>230</b><span>Everything but the table loop in C</span></div>
+  <div class="cut" data-n="131"><b>131</b><span>Rounding and scaling in assembly</span></div>
+  <div class="cut" data-n="78"><b>78</b><span>Most of the other arithmetic</span></div>
+  <div class="cut" data-n="72"><b>72</b><span>Looking back at earlier tokens</span></div>
+  <div class="cut" data-n="67"><b>67</b><span>Smaller steps, and picking the token</span></div>
+  <div class="cut" data-n="44"><b>44</b><span>Assembly run from storage</span></div>
+  <figcaption>Million ticks for the first token, one square each. Older, smaller model, timed in the emulator.</figcaption></figure>
+  </div>
+  <div class="duo part">
+  <h3>What it has to remember</h3>
+  <div class="txt"><p>For each token so far, the model saves two sets of numbers, called <span class="lit" data-lit="keys">keys</span> and <span class="lit" data-lit="values">values</span>. Without them it would have to work out every earlier token again each time it adds one. It keeps them for the last 256 tokens. A program can run to 1,024, so from the 257th on, each new token replaces the oldest.</p>
+  <p>The calculator has about 150 KB of memory for programs, less than one phone photo. CalcLM also uses 61 KB that the system keeps as scratch space, and half of the screen’s memory. With fewer colours the screen only needs the other half, so the <span class="lit" data-lit="tables">lookup tables</span> go there.</p></div>
+  <figure class="pic mem" id="mem">
+  <div class="pool wide"><h4>Storage</h4><ul><li data-p="model" data-n="998">The model, 998 KB</li></ul></div>
+  <div class="pool"><h4>Scratch space, 61 KB</h4><ul><li data-p="keys" data-n="54">Keys, 54 KB</li><li data-p="state" data-n="7">Tokens and state, 7 KB</li></ul></div>
+  <div class="pool"><h4>Program memory, about 150 KB</h4><ul><li data-p="program" data-n="65">The program, 65 KB</li><li data-p="values" data-n="49">Values, 49 KB</li><li data-p="free" data-n="36">Libraries and the rest, 36 KB</li></ul></div>
+  <div class="pool"><h4>Screen memory, 154 KB</h4><ul><li data-p="screen" data-n="77">The screen, 77 KB</li><li data-p="tables" data-n="62">Lookup tables, 62 KB</li><li data-p="work" data-n="15">Numbers in progress and spare, 15 KB</li></ul></div>
+  <figcaption>One square is 1 KB.</figcaption></figure>
+  <div class="txt"><p>The model looks back in eight ways at once, called attention heads. If each had its own keys, they’d take 430 KB. All eight share one set, which takes 54 KB. The keys have to fit in the scratch space, so that’s also what limits the model to six layers. With a seventh, it would have to hold 66 KB.</p></div>
+  </div>
+  <div class="duo part">
+  <h3>Checking the calculator against a PC</h3>
+  <div class="txt"><p>There’s also a PC version of the model. Both use only whole numbers, which can’t round differently on different machines the way decimals can, so their programs can be compared byte for byte. Eight written on the calculator have been checked, four from today’s model and four from earlier ones, and all eight match. In the emulator, the table loop also passed all 100 of its tests with exactly the PC’s answers.</p>
+  <p>That matters because the PC version wrote the 1,000 programs in the test further down, and the emulator only ran them. Eight matches aren’t 1,000, and a match doesn’t make a program right, but they’re the evidence that the PC’s results hold for the calculator.</p></div>
+  <div class="txt"><p>Going to whole numbers barely changed the model. In a PC test of an older one, the versions with and without decimals picked the same next token 98.95% of the time.</p>
+  <p>Some sums did need a check. They add up 576 inputs of up to 127 each, so they could reach 73,152, and the rounding code only goes up to 65,535. In today’s model, each of those sums has at most 404 weights that aren’t zero, so none can pass 51,308. The tool that prepares a model for the calculator refuses any model that could go over.</p></div>
+  </div>
+</section>
+
+<section>
   <h2>Three programs it wrote</h2>
-  <div class="txt"><p>Here are those two, plus one for the area of a circle. The calculator typed the <i class="sw"></i>grey part and the model wrote the <i class="sw m"></i>dark part. The model copies a lot, so under each one is how much of its writing matches a single program it learned from, token for token and in a row.</p></div>
+  <div class="txt"><p>Here are both cylinder programs, plus one for the area of a circle. The calculator typed the <i class="sw"></i>grey part and the model wrote the <i class="sw m"></i>dark part. The model copies a lot, so under each one is how much of its writing matches a single program it learned from, token for token and in a row.</p></div>
   <figure class="pic three">
   <div class="prog">
     <h3>Cylinder volume, first try</h3>
@@ -220,7 +291,7 @@ Stop</code></pre>
 <section>
   <h2>1,000 programs. <span class="b">280 were right.</span></h2>
   <div class="duo">
-  <div class="txt"><p>Two tries don’t tell you much, so I had the model write 1,000 programs, 100 for each of the ten formulas on its menu. An emulator, which is a software copy of the calculator, ran them all. Each square is one program, and the <i class="sw b"></i>blue ones are right.</p></div>
+  <div class="txt"><p>Two tries don’t tell you much, so I had the PC version of the model write 1,000 programs, 100 for each of the ten formulas on its menu. An emulator, which is a software copy of the calculator, ran them all. Each square is one program, and the <i class="sw b"></i>blue ones are right.</p></div>
   <figure class="pic"><canvas id="many" role="img" aria-label="Ten blocks of 100 squares, one block for each formula. The numbers are in the table that follows."></canvas>
   <div class="table"><table><caption>Right programs out of 100, by formula</caption><thead><tr><th scope="col">Formula</th><th scope="col">Right</th></tr></thead><tbody><tr><th scope="row">Cylinder volume</th><td>85</td></tr><tr><th scope="row">Circle area</th><td>81</td></tr><tr><th scope="row">Hypotenuse</th><td>26</td></tr><tr><th scope="row">Fahrenheit to Celsius</th><td>22</td></tr><tr><th scope="row">Ohm's law</th><td>21</td></tr><tr><th scope="row">Quadratic root</th><td>12</td></tr><tr><th scope="row">Sphere volume</th><td>11</td></tr><tr><th scope="row">Heat energy</th><td>10</td></tr><tr><th scope="row">Average speed</th><td>9</td></tr><tr><th scope="row">Celsius to Fahrenheit</th><td>3</td></tr></tbody></table></div></figure>
   <div class="txt"><p>That’s <span class="lit" data-lit="all">280 out of 1,000</span>, or 28%, and <span class="lit" data-lit="pair">cylinders and circles</span> make up 166 of them. It’s also the model’s best case. Those ten formulas are on the menu because an earlier version could already write them.</p></div>
@@ -233,22 +304,6 @@ Stop</code></pre>
   <div class="txt"><p>I also set aside 20 formulas just for testing, and never used them to make anything the model trains on. Then 16 models trained the same way as mine, on an earlier version of the data, wrote 32,000 programs for those 20. Every one is a square here. The <i class="sw b"></i>blue ones are right, and they’re drawn bigger so you can find them.</p></div>
   <figure class="pic"><canvas id="fresh"></canvas></figure>
   <div class="txt"><p>Those 78 are about a quarter of one percent. At the menu’s 28% there would be <span class="lit" data-lit="flood">8,960</span>. <span class="tip-in">Drag the handle across to compare them.</span> Even the 78 may not all be new, because the real calculator programs in the training data could include some of the 20 formulas. (One of them, heat energy, is also on the menu.) Either way, the model mostly repeats a few formulas it remembers, and it almost never works out a new one.</p></div>
-  </div>
-</section>
-
-<section>
-  <h2>How it fits in under 1 MB</h2>
-  <div class="row">
-  <div class="txt"><p>Most of the model is 3.74 million numbers called weights, and it goes through all of them for every token. A weight says how much one input should count. Normally you multiply each input by its weight and add up the results, which is a lot of multiplying for a 48 MHz calculator.</p>
-  <p>In this model each of those weights is −1, 0 or +1, so there’s nothing to multiply. The calculator subtracts the input, skips it or adds it. Press a weight to change it.</p></div>
-  <div class="pic sum" id="sum" role="group" aria-label="Five inputs and their weights"></div>
-  </div>
-  <div class="row">
-  <div class="txt"><p>Weights this simple also take up very little room. Five of them have 243 possible combinations, and one byte can hold 256 different values, so five weights fit in a byte. The whole model, including the parts that aren’t packed this way, is just under 1 MB. It stays in the calculator’s storage and is read from there, because the working memory is only about 150 KB, less than one phone photo.</p>
-  <p>The packing saves time too. For each group of five inputs, the calculator first writes out a table with the sum for every one of the 243 combinations. After that it never has to go weight by weight. It takes the byte, finds that row and reads off the sum. Here’s part of the table for the five inputs above. Change a weight to land on a different row.</p></div>
-  <div class="pic look" id="look" role="group" aria-label="Looking up the sum in a table"></div>
-  <div class="txt"><p>Filling in the table takes time, but many groups of weights use the same five inputs, and they all share it. With that, the calculator gets through about three tokens every four seconds.</p>
-  <p>Other people have done parts of this. <a style="white-space:nowrap" href="https://github.com/tornadus/ez80ai">eZ80-ai</a> got a small chat model going on this same calculator in April 2026, and packing five weights into a byte is an older idea too.</p></div>
   </div>
 </section>
 
