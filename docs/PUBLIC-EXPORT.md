@@ -1,7 +1,7 @@
 # What this public export leaves out
 
 This repository is a public export of CalcLM's private research repository, made by
-`tools/public_export.py` from commit `e2956c93522b`. CalcLM publishes its paper and its
+`tools/public_export.py` from commit `d5950de37cbc`. CalcLM publishes its paper and its
 code. It does not publish v2.6's trained weights (the README says why; a separate
 model trained only on licence-clean data was tried and was far too weak to
 release), programs the model generated (apart from the few examples in the blog post),
@@ -12,7 +12,7 @@ only files its allow-list names, leaves out or edits the files described below, 
 was scanned for generated programs, token-id arrays, corpus samples, binaries,
 personal e-mail addresses and private names.
 
-## Left out (694 files)
+## Left out (695 files)
 
 By category, with the export's rules:
 
@@ -27,7 +27,7 @@ By category, with the export's rules:
 - install guides (`ce/calclm/INSTALL*.md`): 4 files. For calculator bundles that were never published.
 - a toolchain example (`ce/hello/*`): 3 files. A byte-identical copy of the CE C toolchain's hello-world example, under the toolchain's licence, not CalcLM's; nothing uses it.
 - export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 30 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
-- working notes (`docs/agents/*`): 62 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
+- working notes (`docs/agents/*`): 63 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
 - the public README's source (`README.public.md`): 1 file. Published as README.md.
 
 ## Edited (19 files)
