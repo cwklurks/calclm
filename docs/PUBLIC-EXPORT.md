@@ -1,18 +1,19 @@
 # What this public export leaves out
 
 This repository is a public export of CalcLM's private research repository, made by
-`tools/public_export.py` from commit `932c0f37a466`. CalcLM publishes its paper and its
+`tools/public_export.py` from commit `e95912b25313`. CalcLM publishes its paper and its
 code. It does not publish v2.6's trained weights (the README says why; a separate
 model trained only on licence-clean data was tried and was far too weak to
 release), programs the model generated (apart from the few examples in the blog post),
 the training data, the TI-OS ROM or emulator state, and the research record behind the
 paper (plans, write-ups, run records, working notes) stays private: the paper is the
-public record. The export publishes
+public record. The one set of weights here is Formula Ten, the second model in the blog
+post's live calculator, which trained only on programs a script wrote. The export publishes
 only files its allow-list names, leaves out or edits the files described below, and
 was scanned for generated programs, token-id arrays, corpus samples, binaries,
 personal e-mail addresses and private names.
 
-## Left out (695 files)
+## Left out (699 files)
 
 By category, with the export's rules:
 
@@ -26,8 +27,8 @@ By category, with the export's rules:
 - the calculator log (`hw/DEVICE.md`): 1 file. Versions, free memory and installs of unpublished bundles on the author's calculator.
 - install guides (`ce/calclm/INSTALL*.md`): 4 files. For calculator bundles that were never published.
 - a toolchain example (`ce/hello/*`): 3 files. A byte-identical copy of the CE C toolchain's hello-world example, under the toolchain's licence, not CalcLM's; nothing uses it.
-- export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 30 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
-- working notes (`docs/agents/*`): 63 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
+- export and release tooling (`tools/*`, `.githooks/*`, `ce/tests/test_bench_import.py`): 33 files. This export's scripts, the release guard, the pre-commit hook, and a test that the private tools package and the CEmu wrapper coexist.
+- working notes (`docs/agents/*`): 64 files. Status, log, task specs and reports, audits, process proposals, release notes and the publishing runbook.
 - the public README's source (`README.public.md`): 1 file. Published as README.md.
 
 ## Edited (19 files)
@@ -52,11 +53,12 @@ By category, with the export's rules:
 - `model/kv4qat_train.py`: error messages cite no unpublished plan.
 - `model/tests/test_export.py`: the torch-free worker check leaves out lab/e1_nll.py, an experiment runner.
 
-## Replaced or added (4 files)
+## Replaced or added (5 files)
 
 - `.gitignore`: the private ignore rules replaced by the public ones (data, runs, environments, build outputs, programs, weights and ROMs).
 - `README.md`: the private repository's README replaced by the public one.
 - `lab/tests/function_cases.json`: 26 model samples and their emulator screens replaced by hand-written programs and screens (made by lab/tests/make_function_cases.py), so lab/tests/test_function.py still runs.
+- `lab/README.md`: added: what is in the published lab/.
 - `lab/tests/make_function_cases.py`: added: the script that writes the hand-written lab/tests/function_cases.json (tools/public/ in the private repository).
 
 ## Names, paths and time zones
@@ -68,19 +70,20 @@ model is named generically. A published file that records the sha256 of a file
 changed here records the changed file's sha256 instead ("sha256 pins").
 Replacements: names 239, home paths 5, sha256 pins 2.
 
-## Mentioned but not published (103 files)
+## Mentioned but not published (106 files)
 
-103 published files mention left-out files by path, in comments,
+106 published files mention left-out files by path, in comments,
 docstrings or prose. The mentions are left as they are; those files exist only in
 the private research record. By what they mention:
 
 - plans: mentioned in 56 files
 - write-ups and research notes: mentioned in 8 files
 - experiment runners: mentioned in 1 file
-- earlier work: mentioned in 22 files
+- earlier work: mentioned in 23 files
 - hardware-check records: mentioned in 1 file
 - install guides: mentioned in 2 files
-- working notes: mentioned in 33 files
+- export and release tooling: mentioned in 2 files
+- working notes: mentioned in 34 files
 
 ## Reproducibility
 

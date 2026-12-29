@@ -16,7 +16,7 @@ TI-BASIC programs for the TI-83 / 83 Plus / 84 Plus / 84 Plus C SE / 84 Plus CE 
 | ticalc | ticalc.org live: BASIC files listed in /pub/master.index that the 2014 crawl lacks (incl. all CE BASIC, filed under 84pluscse/basic, and 84evo) | 1,227 | 2,692 | 2,557 | 4,745,625 | 1,993 | 3,895,233 | 1,705 |
 | tiplanet | TI-Planet archives: entries typed "Basic*" in the ce, z80, 84c and 82a categories (ticalc redirects already covered by ticalc sources skipped) | 1,716 | 5,419 | 5,087 | 10,880,633 | 2,780 | 7,054,374 | 2,741 |
 | github | Public non-fork GitHub repos from topic/keyword/language searches; .8xp/.83p/.8xg/.83g and small .zip blobs via the API | 2,901 | 12,569 | 10,835 | 10,744,959 | 6,347 | 6,763,983 | 6,347 |
-| author_eval | The author's own programs (two folders of his own calculator repository): **eval only, never in train/val** | 117 | 117 | 117 | 291,859 | 71 | 187,776 | - |
+| author_eval | The author's own programs (two folders of their own calculator repository): **eval only, never in train/val** | 117 | 117 | 117 | 291,859 | 71 | 187,776 | - |
 
 "Unique (first seen here)" credits each distinct body to the first source in the order above; "Only in this source" counts bodies no other source has.
 
@@ -171,7 +171,7 @@ The corpus is for local research training only and is never redistributed (SPEC.
 - **TI-Planet**: robots.txt allows general crawlers (it blocks a few named bots, none of them ours). Each archive page has a per-entry "Licence" field (the pages inspected said "Non specifiee / Incluse", i.e. unspecified or inside the archive); per-entry licenses were not collected; no blanket license. Only 16 of 1,730 entries redirect to ticalc.org; the rest are hosted by TI-Planet.
 - **GitHub**: per-repo licenses of repos with matching files: none 691, MIT 184, GPL-3.0 89, NOASSERTION 39, Apache-2.0 16, Unlicense 14, BSD-3-Clause 9, AGPL-3.0 8, WTFPL 6, GPL-2.0 6, CC0-1.0 5, LGPL-3.0 3. "none" means no license file, i.e. all rights reserved by default; public visibility on GitHub grants viewing/forking under GitHub's terms, not a training license.
 - **Cemetech**: excluded (AI-training crawlers disallowed in robots.txt, see above).
-- **The author's programs**: his own work; used only as a held-out eval set.
+- **The author's programs**: their own work; used only as a held-out eval set.
 
 ## Samples
 

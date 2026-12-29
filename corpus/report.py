@@ -177,7 +177,7 @@ def main() -> None:
         w(f"| {s} | {desc[s]} | {fmt(fetched[s])} | {fmt(found[s])} | {fmt(kept[s])} | "
           f"{fmt(kept_tok[s])} | {fmt(uniq_first.get(s, 0))} | {fmt(uniq_tok.get(s, 0))} | "
           f"{fmt(uniq_only.get(s, 0))} |")
-    w(f"| author_eval | The author's own programs (two folders of his own calculator repository): "
+    w(f"| author_eval | The author's own programs (two folders of their own calculator repository): "
       f"**eval only, never in train/val** | {fmt(sum(1 for f in files if f['source'] == 'author_eval'))} "
       f"| {fmt(found['author_eval'])} | {fmt(kept['author_eval'])} | {fmt(kept_tok['author_eval'])} "
       f"| {fmt(ev['programs'])} | {fmt(ev['program_tokens'])} | - |")
@@ -349,7 +349,7 @@ def main() -> None:
       "license file, i.e. all rights reserved by default; public visibility on GitHub grants "
       "viewing/forking under GitHub's terms, not a training license.")
     w("- **Cemetech**: excluded (AI-training crawlers disallowed in robots.txt, see above).")
-    w("- **the author's programs**: his own work; used only as a held-out eval set.\n")
+    w("- **the author's programs**: their own work; used only as a held-out eval set.\n")
 
     w("## Samples\n")
     w("Removed. This section used to quote three training-corpus programs with their archive "

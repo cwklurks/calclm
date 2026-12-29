@@ -51,7 +51,8 @@ class Screen {
   plain(x, y, s, px, color, face = '500 # "Funnel Sans"') { const g = this.g; g.font = face.replace("#", px + "px") + ", sans-serif"; g.fillStyle = color; g.fillText(s, x, y + px * .8); }
   text(x, y, s, px = 8, color = INK, align = 0) {                                     // y is the top of the letters; align 0, .5 or 1
     const g = this.g, h = this.tall(px), sy = h / (px / 7 * 1.4), at = v => Math.round(v * this.k) / this.k; x -= s.length * px * align;
-    g.save(); g.translate(at(x), at(y) + 7 * h); g.scale(1, sy); g.font = `${px}px "CalcLM Screen"`; g.fillStyle = color; g.fillText(s, 0, 0); g.restore();
+    g.save(); g.translate(at(x), at(y) + 7 * h); g.scale(1, sy); g.font = `${px}px "CalcLM Screen"`; g.fillStyle = color; g.fillText(s.replaceAll("°", " "), 0, 0); g.restore();
+    for (let i = s.indexOf("°"); i >= 0; i = s.indexOf("°", i + 1)) { const p = px / 7, a = at(x) + i * px + p, b = at(y); g.fillStyle = color; g.fillRect(a, b, 3 * p, h); g.fillRect(a, b + 2 * h, 3 * p, h); g.fillRect(a, b + h, p, h); g.fillRect(a + 2 * p, b + h, p, h); }      // the font has no degree sign
   }
   tile(x, y, w, color) { const g = this.g; g.fillStyle = color; if (w < 7) return g.fillRect(x, y, w, w); g.beginPath(); g.roundRect(x, y, w, w, Math.min(3, w * .08)); g.fill(); }
   grid() {                                      // the calculator's lines: about 23 letters across and 9 lines down, each letter on whole pixels
@@ -196,8 +197,8 @@ const replay = {
     if (this.mode !== "desk") this.sums(); return this.desk.typed(e);
   },
   // the program so far; paint(token, typed by the calculator?) gives a color and a background. Returns where the cursor goes
-  list(s, seed, shown, paint) {
-    const G = s.grid(), toks = [...RUNS.opening, ...RUNS[seed].written], o = RUNS.opening.length, put = [[0, 0, ":", FED]]; let x = 1, row = 0;
+  list(s, seed, shown, paint, toks = [...RUNS.opening, ...RUNS[seed].written], o = RUNS.opening.length) {
+    const G = s.grid(), put = [[0, 0, ":", FED]]; let x = 1, row = 0;
     for (let i = 0; i < shown; i++) for (const c of toks[i]) {
       if (c === "\n") { row++; x = 1; put.push([0, row, ":", i + 1 < o ? FED : INK]); continue; }
       if (x >= G.cols) { row++; x = 1; }
@@ -314,7 +315,96 @@ const sheet = demo => ({
     s.box(G.x + G.w * rows.at(-1)[0].length, y(rows.length - cut - 1) - .5 * G.p, G.w * .9, 8 * G.p, INK);
   },
 });
-const home = sheet(["2→R", "3→H", "πR²H"]);
+/* ---- on the calculator: a second model, running here --------------------------------------------- */
+// runs the lines a program has after its Prompt, and returns the last label and number it shows
+const runs = (text, vars) => {
+  const out = { label: "", v: null };
+  for (const line of text.split("\n").map(l => l.trim())) {
+    if (!line || line === "Pause") continue; if (line === "Stop") break;
+    if (!line.startsWith("Disp ")) { work(line, vars); continue; }
+    for (const a of line.slice(5).match(/"[^"]*"?|[^,"]+/g) || []) if (a[0] === '"') out.label = a.replace(/"/g, ""); else out.v = work(a, vars);
+  }
+  if (out.v === null) throw new Error("NO ANSWER"); return out;
+};
+// the ten formulas, in the model's own order: name, right out of 100, numbers to try, the true answer
+const TEN = [["Cylinder volume", 100, [2, 3], (r, h) => Math.PI * r * r * h], ["Circle area", 100, [2], r => Math.PI * r * r], ["Average speed", 98, [90, 6], (d, t) => d / t], ["Ohm’s law", 100, [2, 6], (i, r) => i * r],
+  ["Celsius to Fahrenheit", 100, [10], c => c * 9 / 5 + 32], ["Fahrenheit to Celsius", 100, [212], f => (f - 32) * 5 / 9], ["Hypotenuse", 100, [6, 8], Math.hypot], ["Heat energy", 99, [2, 3, 4], (m, c, t) => m * c * t],
+  ["Quadratic root", 100, [1, 5, 6], (a, b, c) => a > 0 ? (Math.sqrt(b * b - 4 * a * c) - b) / (2 * a) : NaN], ["Sphere volume", 100, [3], r => 4 / 3 * Math.PI * r ** 3]];
+const fetchModel = () => fetchModel.once ||= ["live.js", "live-model.js"].reduce((p, src) => p.then(() => new Promise((ok, no) => { const s = el("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); })), Promise.resolve())
+  .then(() => CalcLM.create(CalcLM.base64ToBytes(CALCLM_WASM_B64), CALCLM_MODEL)).catch(e => { fetchModel.once = null; throw e; });
+const live = {
+  mode: "menu", sel: 0, toks: [], shown: 0, fed: 0, wait: 0, own: [], at: 0, names: [], haul: [], out: null, eng: null,
+  label() { return "Calculator screen. Choose one of ten formulas and press Enter, and a model writes a program for it."; },
+  say(t, ...html) { t = t.replaceAll("⁻", "−"); html = html.map(x => typeof x === "string" ? x.replaceAll("⁻", "−") : x); this.calc.say(t); $("said").replaceChildren(...(html.length ? html : [t])); },
+  face() {
+    const b = $("next"), t = { run: "Skip to the end", done: "Run it", shown: "Write another one" }[this.mode]; b.hidden = !t; b.textContent = t || ""; this.calc.scr.dirty = true;
+    document.querySelectorAll("#ten button").forEach((e, i) => { const on = i === this.sel && this.mode !== "menu"; e.classList.toggle("on", on); e.setAttribute("aria-pressed", on); });
+  },
+  async write(i) {
+    const turn = this.turn = {}; this.sel = i; this.out = null;
+    if (!this.eng) {
+      this.mode = "load"; this.say("Loading the model. It’s about 1 MB."); this.face();
+      try { this.eng = await fetchModel(); } catch { if (this.turn === turn) { this.mode = "menu"; this.say("The model didn’t load. Check your connection, then pick a formula to try again."); this.face(); } return; }
+      if (this.turn !== turn) return;
+    }
+    const e = this.eng, text = t => t < 4 ? "" : e.model.vocab_text[t].replace("\\'", "'").replaceAll("-", "−"); e.start({ topic: i, seed: Math.floor(Math.random() * 1e6) });
+    this.fed = e.topics[i].opening.length; this.toks = e.topics[i].opening.map(text); this.text = text; this.names = this.toks.join("").match(/Prompt (.*)\n/)[1].split(","); this.titles = this.toks.join("").match(/Disp (.*)\n/)[1].match(/[^"]+(?="(?:,|$))/g).filter(x => x !== ",");
+    for (let n = 0; n < this.fed; n++) e.step();                                      // the calculator's part, which is always the same
+    Object.assign(this, { mode: "run", shown: 0, wait: 0, over: false }); this.say("The grey part is typed by the calculator. The model writes the rest."); if (calm.matches) this.end(); this.face();
+  },
+  more() { const s = this.eng.step(); if (s && s.token >= 4) this.toks.push(this.text(s.token)); if (!s || this.eng.endedBy) this.over = true; },
+  end() { while (!this.over) this.more(); this.shown = this.toks.length; this.mode = "done"; this.say("It’s finished. Now run it with your own numbers."); this.face(); },
+  tick(dt) {
+    if (this.mode !== "run") return false; this.wait += dt;
+    while (this.mode === "run") {
+      const gap = this.shown < this.fed ? .012 : .07; if (this.wait < gap) break; this.wait -= gap;
+      if (this.shown === this.toks.length && !this.over) this.more(); if (this.shown < this.toks.length) this.shown++; else if (this.over) this.end();
+    }
+    return true;
+  },
+  ask() { this.mode = "ask"; this.own = this.names.map(() => ""); this.at = 0; this.tell(); this.face(); if (!matchMedia("(hover: none)").matches) this.calc.scr.cv.focus({ preventScroll: true }); },
+  tell() { this.say(`Type a number for ${this.names[this.at]} on the calculator, then press ENTER.` + (this.at ? "" : ` You could try ${TEN[this.sel][2].map((v, i) => `${this.names[i]} = ${v}`).join(", ").replace(/, ([^,]*)$/, " and $1")}.`)); },
+  solve() {
+    const n = this.own.map(v => +v.replace("⁻", "-")), want = TEN[this.sel][3](...n); this.mode = "shown"; this.truth = null;
+    if (!Number.isFinite(want)) { this.out = { label: "", v: "No answer" }; this.say(this.sel === 8 ? "This one needs A above 0, and an equation that has a real answer. Try A = 1, B = 5 and C = 6." : "There’s no answer for those numbers. Try some others."); return this.face(); }
+    let o; try { o = runs(this.toks.slice(this.fed).join(""), Object.fromEntries(this.names.map((k, i) => [k, n[i]]))); o.ok = Math.abs(o.v - want) <= 1e-9 * Math.max(1, Math.abs(want)); o.v = ti(o.v); } catch (e) { o = { label: "", v: "ERR:" + e.message, ok: false }; }
+    this.out = o; this.truth = [o.ok, ti(want)]; this.haul.push(o.ok); const rest = o.ok ? ` The answer is ${ti(want)}.` : ` The answer is ${ti(want)}, and this program says ${o.v}.`;
+    this.say((o.ok ? "Right." : "Wrong.") + rest, el("b", o.ok ? "ok" : "no", o.ok ? "Right." : "Wrong."), rest);
+    const y = this.haul.filter(Boolean).length, c = this.haul.length; $("haul").append(el("i", o.ok ? "y" : "")); $("count").textContent = `${c} ${c === 1 ? "program" : "programs"} so far, ${y} right.`; $("haul").setAttribute("aria-label", $("count").textContent); this.face();
+  },
+  key(k) {
+    const m = this.mode; if (k === "mode" && m !== "load") { this.turn = null; this.mode = "menu"; this.say("Pick a formula."); return this.face(); }
+    if (m === "menu") {
+      if (k === "up" && this.sel) this.sel--; else if (k === "down" && this.sel < 9) this.sel++; else if (/^\d$/.test(k)) this.sel = (+k + 9) % 10; else if (k === "enter") return this.write(this.sel);
+      this.calc.say(`${TEN[this.sel][0]}, right ${TEN[this.sel][1]} times in 100.`);
+    } else if (m === "ask") {
+      const v = this.own[this.at], put = x => { this.own[this.at] = x; };
+      if (/^[\d.]$/.test(k)) { if (v.length < 8 && !(k === "." && v.includes("."))) put(v + k); } else if (k === "(−)" || k === "−") put(v[0] === "⁻" ? v.slice(1) : "⁻" + v); else if (k === "del") put(v.slice(0, -1)); else if (k === "clear") put("");
+      else if (k === "enter" && /\d/.test(v)) { if (++this.at < this.names.length) this.tell(); else this.solve(); }
+    } else if (k === "enter") { if (m === "run") this.end(); else if (m === "done") this.ask(); else if (m === "shown") this.write(this.sel); }
+  },
+  typed(e) { if (this.mode !== "ask" || e.metaKey || e.ctrlKey || e.altKey) return false; const k = e.key === "Backspace" ? "del" : e.key === "-" ? "(−)" : /^[\d.]$/.test(e.key) ? e.key : ""; if (k) this.calc.press(k); return !!k; },
+  draw(s) {
+    const G = s.grid(), m = this.mode, y = n => G.top + G.h * n, low = t => s.text(G.x, 238 - 8 * G.p, t, G.w, SOFT), cut = t => t.length > G.cols ? t.slice(0, G.cols - 1) + "…" : t;
+    if (m === "menu" || m === "load") {
+      const rows = Math.min(10, Math.floor((240 - G.top) / G.h)), top = clamp(this.sel - rows + 2, 0, 10 - rows); s.bar("What to write?", "right");
+      if (m === "load") { s.bar(cut(TEN[this.sel][0].replace("’", "'"))); return s.text(G.x, y(.4), "Loading...", G.w); }
+      for (let i = 0; i < rows; i++) { const at = top + i, on = at === this.sel, more = !i && top ? "↑" : i === rows - 1 && at < 9 ? "↓" : " "; if (on) s.box(0, y(i) - G.p, 320, 9 * G.p, INK); s.text(G.x, y(i), (at + 1) % 10 + more + SHORT[at], G.w, on ? LCD : INK); s.text(316, y(i), String(TEN[at][1]), G.w, on ? LCD : SOFT, 1); }
+      return;
+    }
+    if (m === "ask" || m === "shown") {
+      const rows = this.titles.slice(1).map(cut), max = Math.floor((228 - G.top) / G.h) - (m === "shown" ? 2 : 0); s.bar(cut(this.titles[0]));
+      this.names.forEach((k, i) => { if (m === "shown" || i <= this.at) rows.push(`${k}=?${this.own[i]}`); }); const last = rows.length; if (m === "shown") rows.push(...(this.out.label ? [this.out.label] : []), [this.out.v]);
+      const off = Math.max(0, rows.length - max); rows.slice(off).forEach((t, i) => Array.isArray(t) ? s.text(316, y(i), t[0], G.w, INK, 1) : s.text(G.x, y(i), t, G.w));
+      if (m === "ask") return s.box(G.x + G.w * rows[last - 1].length, y(last - 1 - off) - .5 * G.p, G.w * .9, 8 * G.p, INK);
+      if (this.truth) { const [ok, v] = this.truth, b = 238 - 8 * G.p - 1.35 * G.h; s.box(0, b - G.p, 320, 9 * G.p, ok ? BLUE : RED); s.text(G.x, b, ok ? "Right!" : "Wrong. It's", G.w, "#fff"); if (!ok) s.text(316, b, v, G.w, "#fff", 1); }
+      return low("[enter] another one");
+    }
+    const [x, at] = replay.list.call(this, s, 0, this.shown, (i, fed) => [fed ? FED : INK], this.toks, this.fed);
+    if (m === "run") s.box(x, at - .5 * G.p, G.w * .9, 8 * G.p, INK); s.bar(m === "done" ? "Done" : this.shown < this.fed ? "Reading" : "Writing", `${this.shown} tokens`); if (m === "done") low("[enter] run it");
+  },
+};
+const SHORT = ["Cylinder volume", "Circle area", "Average speed", "Ohm's law", "Temp C to F", "Temp F to C", "Hypotenuse", "Heat energy", "Quadratic root", "Sphere volume"];
 
 /* ---- the pictures ------------------------------------------------------------------------------ */
 const figures = [];
@@ -483,7 +573,10 @@ document.querySelectorAll("[data-g]").forEach(d => d.append(...Array.from({ leng
 $("wall").append(...Array.from({ length: 150 }, (_, i) => { const s = el("i"); s.style.setProperty("--i", i); return s; }));
 const meet = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("met"); meet.unobserve(e.target); } }, { threshold: .5 }); meet.observe($("wall")); document.querySelectorAll(".cuts").forEach(e => meet.observe(e));
 document.querySelectorAll("[data-calc]").forEach(r => { calcs[r.dataset.calc] = new Calc(r); });
-const main = calcs.main; main.show(replay); calcs.home.show(home);
+const main = calcs.main; main.show(replay); calcs.live.show(live);
+TEN.forEach(([name], i) => { const b = el("button", "", name); b.type = "button"; b.onclick = () => { live.write(i); near(); }; $("ten").append(b); });
+const near = () => { if (matchMedia("(max-width: 700px)").matches) calcs.live.root.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "center" }); };
+$("next").onclick = () => { calcs.live.press("enter"); near(); };
 for (const c of Object.values(calcs)) c.scr.onmeet = () => c.scene.meet?.();
 const solids = new Solids(), many = new Many(), fresh = new Fresh(); sums();
 document.querySelectorAll(".prog code").forEach(c => { const t = c.textContent, i = t.indexOf("\n", t.indexOf("Prompt ")) + 1; if (i) c.replaceChildren(el("span", "fed", t.slice(0, i)), t.slice(i)); });   // the calculator's part ends with the Prompt line
@@ -544,5 +637,5 @@ function frame(now) {
 Promise.all(['16px "CalcLM Screen"', '600 16px "Funnel Sans"', '600 16px "Funnel Display"'].map(f => document.fonts.load(f))).finally(() => {
   screens.forEach(s => s.fit()); burst(); const go = () => { ready = true; if (replay.mode === "menu") play(81); follow(); }; if (calm.matches) go(); else setTimeout(go, 800);
 });
-window.__calclm = { replay, home, figures, calcs, frames: () => raf };
+window.__calclm = { replay, live, runs, TEN, figures, calcs, frames: () => raf };
 })();

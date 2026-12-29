@@ -95,11 +95,17 @@ section { width: min(76rem, 100% - 5rem); margin: 9rem auto 0; }
 .go .sq i.now { animation: pop .4s var(--out); } @keyframes pop { from { transform: scale(1.8); } to { transform: none; } }
 .tries[data-show=given] .m, .tries[data-show=model] .g { opacity: .18; }
 
+/* the model that runs on the page */
+.ten { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; } .ten button { font: 500 1.0625rem/1 var(--face); color: var(--ink); background: none; border: .125rem solid var(--ink); border-radius: .5rem; padding: .7rem .9rem; cursor: pointer; touch-action: manipulation; transition: transform .3s var(--out); } .ten button:active { transform: scale(.96); } .ten button.on { background: var(--ink); color: var(--ground); } @media (hover: hover) { .ten button:hover { background: var(--ink); color: var(--ground); } }
+.pull { font: 600 1.25rem/1 var(--face); color: var(--ground); background: var(--blue); border: 0; border-radius: .5rem; padding: 1rem 1.5rem; cursor: pointer; touch-action: manipulation; transition: transform .3s var(--out); } .pull:active { transform: scale(.96); } .pull[hidden] { display: none; }
+#said { min-height: 3.25rem; margin-top: 1.5rem; } .haul { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1.25rem; } .haul i { width: 1.25rem; height: 1.25rem; border-radius: .125rem; background: var(--red); } .haul i.y { background: var(--blue); } .haul + p { margin-top: .5rem; }
+.last h3 { margin: 3rem 0 1rem; } #try { scroll-margin-top: 2rem; } html:not(.js) .mine > :not(h2) { display: none; }
+
 /* three programs */
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2rem; row-gap: 1.5rem; grid-template-rows: auto auto auto; }
 .prog { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); } .prog h3 { align-self: end; } .prog pre { margin: 0; container-type: inline-size; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prog code { display: block; font: clamp(.75rem, 4.1cqw, 1.125rem)/1.85 var(--pixel); } .prog .fed { color: #6d828c; } .prog p { margin: 0; }
-.video { aspect-ratio: 16 / 9; background: var(--ink); border-radius: .5rem; overflow: hidden; } .video iframe, .video video { display: block; width: 100%; height: 100%; border: 0; }
+.film > .pic { margin: 1.5rem 0 0; } .video { aspect-ratio: 16 / 9; background: var(--ink); border-radius: .5rem; overflow: hidden; } .video iframe, .video video { display: block; width: 100%; height: 100%; border: 0; }
 /* until the clip is in, its figure and the line introducing it stay hidden */
 figure:has(.video:empty), p:has(+ figure .video:empty) { display: none; }
 
@@ -158,7 +164,7 @@ html:not(.js) :is(.calc, .pic:has(canvas) canvas, .sum, .look, .wall, .try, #rat
   <div class="title"><h1><span>A TI-84 that</span> <span>writes its own</span> <span>programs</span></h1></div>
   <div class="hold"><div class="calc first" data-calc="main"></div></div>
   <div class="words">
-    <p class="by">By cwklurks, December 2026</p>
+    <p class="by">By cwklurks, December 2026. <span class="tip-in"><a href="#try">Skip to a model you can try</a></span></p>
     <p>I pick “Cylinder volume” from a menu on my TI-84 Plus CE and press ENTER. The calculator <span class="lit" data-lit="given">types the start of a program</span> by itself: a title, and a line that asks for a radius and a height. Then a language model called CalcLM <span class="lit" data-lit="model">writes the rest</span>. It runs on the calculator, with no computer attached and no internet.</p>
     <p class="tip"><span class="mouse">Point at</span><span class="touch">Tap</span> words with a dotted line under them to see that part of the picture.</p>
     <p>A language model writes by guessing what comes next, over and over. It’s the same basic thing as a chatbot, but this one is tiny, and all it writes is calculator programs. Each guess adds one <span class="lit" data-lit="tokens">token</span>, which is about one keypress or menu pick, like <code>Disp</code>, π or the letter R.</p>
@@ -174,6 +180,11 @@ html:not(.js) :is(.calc, .pic:has(canvas) canvas, .sum, .look, .wall, .try, #rat
     <p>I chose these two from 200 tries, to show one that’s right and one that’s wrong. Most cylinder tries come out right: 85 out of 100 in the test further down.</p>
     <p>The first 47 tokens are the same both times. More than half of the wait is the calculator going through those, because the model has to read them before it can add anything.</p>
   </div>
+</section>
+
+<section class="film">
+  <p>Here are both tries on my real calculator, sped up. It’s 46 seconds, with music.</p>
+  <figure class="pic"><div class="video"><video controls playsinline preload="none" poster="film.jpg" src="film.mp4" width="1920" height="1080" aria-label="Video, 46 seconds: the calculator writes one cylinder program that is right and one that is wrong"></video></div></figure>
 </section>
 
 <section>
@@ -284,8 +295,6 @@ Stop</code></pre>
   </div>
   </figure>
   <div class="txt"><p>So even the two right ones are mostly code the model had already seen.</p></div>
-  <p>Here are both cylinder programs being written on the real calculator.</p>
-  <figure class="pic"><div class="video"><!--VIDEO--></div></figure>
 </section>
 
 <section>
@@ -319,15 +328,27 @@ Stop</code></pre>
   </div>
 </section>
 
-<section class="beside">
+<section class="beside" id="try">
+  <div class="words mine">
+    <h2>Try one yourself</h2>
+    <p>Pick a formula. A small model writes the program right here on this page, and then you can run it with your own numbers.</p>
+    <div class="ten" id="ten" role="group" aria-label="Formulas"></div>
+    <p id="said" aria-live="polite"></p>
+    <p><button class="pull" id="next" type="button" hidden></button></p>
+    <div class="haul" id="haul" role="img" aria-label="No programs run yet"></div>
+    <p class="by" id="count"></p>
+  </div>
+  <div class="hold alone"><div class="calc" data-calc="live"></div></div>
   <div class="words last">
-    <h2>Can I try it?</h2>
-    <p>No, because the model repeats some of what it was trained on. When an earlier version was reviewed, 44 of its 300 programs had credit lines naming real people, and many of them were minors when they wrote their programs. The training data has been cleaned since then, and the same check found no credit lines in 300 programs from the current model. But a rougher check, for anything that looks like a name or handle, still flagged 49 of them, down from 82. The model also still copies, so it stays private.</p>
+    <h3>This is a second model</h3>
+    <p>It’s called Formula Ten. It has as many weights as the one in this post and runs the same code, but it had a much easier job. A script wrote 4,320 short programs for these ten formulas, and the model trained on nothing else.</p>
+    <p>In the same kind of test it got <span class="ok">997 out of 1,000</span> right. That’s mostly memory: 912 of the 1,000 were exact copies of programs it had trained on, and these ten formulas are all it was taught. <a href="https://github.com/cwklurks/calclm/blob/main/docs/blog/live-model.js">Its weights</a> and the code that runs them are on GitHub.</p>
+    <h3>Why not the first one?</h3>
+    <p>The first model repeats some of what it was trained on. When an earlier version was reviewed, 44 of its 300 programs had credit lines naming real people, and many of them were minors when they wrote their programs. The training data has been cleaned since then, and the same check found no credit lines in 300 programs from the current model. But a rougher check, for anything that looks like a name or handle, still flagged 49 of them, down from 82. The model also still copies, so it stays private.</p>
     <p>A version limited to programs with suitable licences, plus some AI-written ones, got only 7 out of 1,000 on the menu.</p>
     <p>The training programs came from ticalc.org, TI-Planet and public GitHub repositories. Cemetech’s site was skipped because it opts out of AI training, but copies of Cemetech files on ticalc.org weren’t filtered out. If you wrote one of these programs and want it left out of future training, or something on this page is yours and you want it taken down, <a href="https://github.com/cwklurks/calclm/issues">open an issue</a>.</p>
-    <p>Running CalcLM also takes a jailbreak called arTIfiCE, because the calculator won’t start this kind of code by itself. If you just need the volume of a cylinder, you can type πR²H on the home screen. <span class="tip-in">The calculator here works, so go ahead.</span></p>
+    <p>Running CalcLM also takes a jailbreak called arTIfiCE, because the calculator won’t start this kind of code by itself. If you just need the volume of a cylinder, you can type πR²H on the home screen.</p>
   </div>
-  <div class="hold alone"><div class="calc" data-calc="home"></div></div>
   <p class="by foot"><a href="../paper/calclm-paper.html">Paper</a> and <a href="https://github.com/cwklurks/calclm">code</a>. This page is released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 </section>
 

@@ -1,234 +1,180 @@
 # CalcLM
 
-A TI-84 Plus CE that writes its own programs, and a measurement of how often they are right.
+**A tiny language model that runs on a TI-84 Plus CE and writes calculator programs.**
 
-CalcLM is a small language model that runs on a TI-84 Plus CE graphing calculator, on
-unmodified hardware (Python edition, rev M, OS 5.8), with native code started through arTIfiCE
-and the CE C libraries, and writes TI-BASIC programs. The calculator does all of the work
-itself, with no computer attached.
+<a href="https://cwklurks.github.io/calclm/blog/"><img src="docs/images/calclm.gif" width="760" alt="A real green TI-84 Plus CE, sped up. CalcLM finishes a cylinder volume program in 1 minute 35 seconds, and with radius 2 and height 3 it shows 37.69911184, which is right. A second try shows 12.56637061, which is wrong."></a>
 
-## What was measured
+You pick a formula from a menu and the calculator types the first lines. The model writes the
+rest, about two tokens every three seconds, with no computer attached and no internet. Then you
+run the program and find out whether it got the math right. Often it didn't.
 
-- **Release check.** The v2.6 menu supplies a title and input requests. The model completes
-  the program. An earlier model's successes determined which ten formulas made the menu.
-  The host reference generated 100 programs per formula. Running them in CEmu on TI-OS gave
-  [280 passes in 1,000 attempts](https://cwklurks.github.io/calclm/paper/calclm-paper.html#menu-results).
-  Each pass required correct answers on three input sets.
-- **Hardware check.** The two v2.6 program bodies compared on 21 November matched the PC
-  reference byte for byte. Two more, compared on 21 December, matched too. The earlier
-  v2.3-rc2 build with the same model shape ran at 0.67 tokens per second on the calculator.
-  The v2.6 figure of 0.669 comes from CEmu.
-- **Unseen formulas.** In [E10](https://cwklurks.github.io/calclm/paper/calclm-paper.html#s5-12),
-  before training data cleanup, the 60,000-step recipe passed 78 of 32,000 attempts
-  (0.24%) on 20 held-out formulas across 16 training runs. This experiment predates v2.6.
+**[Try it in your browser](https://cwklurks.github.io/calclm/blog/#try)**. Pick a formula and a
+second, simpler model called Formula Ten writes you a program on the page. There's also
+[the blog post](https://cwklurks.github.io/calclm/blog/) and
+[the paper](https://cwklurks.github.io/calclm/paper/calclm-paper.html).
 
-It generalises to almost nothing beyond the formulas it saw often in training; the contribution
-is the engine and the measurement.
+## How it works
 
-**This is a research project, not a product.** There is no app to download or install. This
-repository holds the paper and the code. It does not hold the trained model, and no program the
-model wrote apart from the few examples in the blog post.
+Most of the model is 3.74 million numbers called weights, and each one is −1, 0 or +1. The
+calculator never has to multiply by a weight. It adds the input, skips it or subtracts it.
 
-The paper is the full account:
-[CalcLM: a ternary transformer that writes TI-BASIC on a TI-84 Plus CE](https://cwklurks.github.io/calclm/paper/calclm-paper.html),
-on the project's GitHub Pages site. In this repository it is
-[docs/paper/calclm-paper.html](docs/paper/calclm-paper.html); GitHub shows HTML files as source:
-download it (Raw, then save) or clone the repository, and open the file in a browser. It covers
-the whole project, every experiment, and has a plain-language view for readers without a
-background in AI or statistics.
+<img src="docs/images/weights.png" width="560" alt="Five weights, +1, 0, −1, +1 and +1, packed into one byte with the value 221.">
 
-A shorter account is the blog post, [A TI-84 that writes its own programs](https://cwklurks.github.io/calclm/blog/).
+Five weights have 243 possible combinations, so they fit in one byte, and the whole model is just
+under 1 MB. The calculator works out the sum for all 243 combinations once per group of inputs,
+then looks up the answers instead of adding weight by weight. The loop that does this is eZ80
+assembly, running at 48 MHz.
 
-## What it is
+While the model writes, a small tracker follows the program so far and blocks tokens that can't
+come next, like an `End` with nothing to close. That helps with the grammar. It does nothing for
+the math.
 
-- **The model.** A transformer with about 3.7 million weights in its main layers. Each weight
-  is -1, 0 or +1, so the arithmetic becomes adding, subtracting or skipping. That is what lets
-  it run on a 48 MHz eZ80 with about 150 KB of working memory.
-- **On the calculator.** A C and eZ80-assembly program (`ce/calclm/`) runs the model. It
-  matches the Python integer reference (`model/intref.py`) bit for bit.
-- **Decoding.** An exact TI-BASIC state tracker (`tracker/`) masks impossible tokens, for
-  example an `End` with nothing open. A linker decoder makes every `Goto` land on a real label.
-- **Checked on hardware.** Every device release was checked seed for seed on a real
-  calculator: it had to write the same program, byte for byte, as the reference on a PC.
-- **The yardstick.** Quality is measured by running programs on the real TI-OS inside the CEmu
-  emulator. A program passes a task only if it shows the right answer for three sets of inputs.
+## How often is it right?
 
-## What it found
+<img src="docs/images/results.png" width="760" alt="Right programs out of 100 for each menu formula: cylinder volume 85, circle area 81, hypotenuse 26, Fahrenheit to Celsius 22, Ohm's law 21, quadratic root 12, sphere volume 11, heat energy 10, average speed 9, Celsius to Fahrenheit 3.">
 
-The numbers come from the paper, as of 21 November 2026. The current release is v2.6, with
-the topic menu, released on 21 November: the hardware-checked v2.6-rc2 bundle, unchanged. A
-release here is the build installed on the author's calculator; it is not distributed.
+A PC version of the model wrote 100 programs for each of the ten formulas on the menu, and an
+emulator ran them. A program counts as right only if it shows the correct answer for three
+different sets of inputs. **280 of 1,000 did.**
 
-The older program and speed figures below are v2.3-rc2's, an unreleased candidate whose model is
-the best of 16 training runs of the E10 wide model. Selecting that run after scoring all 16
-flatters the recipe a little.
+That's its best case. Those ten formulas are on the menu because an earlier version could already
+write them. On 20 formulas set aside for testing, 16 models trained the same way on an earlier
+version of the data got 78 right out of 32,000. The model mostly repeats formulas it saw in
+training, and it almost never works out a new one.
 
-**Without a prompt** (what the calculator does on its own: a program on a random topic), of 300
-programs about 1 in 3 run cleanly, finishing without an error or a hang and showing something.
-About 1 in 5 have the shape of a math tool (they ask for numbers); without a prompt, nothing
-checks whether they compute the right thing.
+The calculator itself has written eight programs that were compared with the PC's, four of them
+from today's model. All eight match byte for byte.
 
-**With a prompt** (measured in the emulator). The model is given the opening of a program, a
-title and the lines that ask for inputs, and writes the rest.
-- On 40 practice formulas (circle area, Fahrenheit to Celsius and so on), about 7% of attempts
-  are right (139 of 2,000).
-- On 20 held-out formulas that no training step ever saw, 0.6% are right (6 of 1,000, all on
-  one formula).
-- Most passes come from a handful of formulas: 7 formulas give 90% of them.
-- The project's milestone is 10%, averaged over training runs. The recipe's average is 4.7%,
-  so the milestone has not been reached.
+**Formula Ten, the model you can try, is a different one.** It's the same size, but it trained only
+on 4,320 programs a script wrote for the ten menu formulas. It got 997 of 1,000 right in the
+emulator, mostly from memory: 912 were exact copies of programs it trained on. It hasn't been run
+on a real calculator yet.
 
-**Speed.** 0.67 tokens per second on a real calculator. Programs average about 16 minutes,
-and nearly half run to the 1,024-token cap, about 25 minutes.
+If you just need the volume of a cylinder, typing πR²H on the home screen is much faster.
 
-**What the experiments found:**
-- **Correctness had to be measured directly.** An early score rose fifteen-fold. Then a blind
-  audit found that none of 150 passing programs used the right formula. The task suite was
-  built after that, and has been tightened twice since.
-- **Some things helped:** real human-written math programs as training data, a wider model,
-  and training four times longer.
-- **Some things did not:** training eight times longer, distillation from a larger model, and
-  drilling the model on practice tasks.
-- **Verified extra programs did not teach new formulas.** These were programs written by
-  another AI and checked in the emulator. They did not help on unseen formulas, and in larger
-  doses they hurt.
-- **A bigger model helps but does not fit.** A model with 8 layers instead of 6 scored 6.6%
-  against 5.0% for its control. It does not fit the calculator's memory, file and speed limits,
-  and attempts to shrink its memory needs have not closed the gap. On cleaned training data,
-  the bigger model in its device format beat today's shape by 0.92 points, a marginal pass:
-  the 95% interval runs from 0.02 to 1.81 points.
-- **E22 met its accuracy margin without demonstrating less copying.**
-  Dropping some sources, scrubbing credit and address patterns and removing duplicates left
-  the score within its margin. The project adopted the cleaned data for its cleanliness.
-- **On the calculator's topic menu, picking the right training run matters as much as model
-  size.** An exploratory sweep of 64 trained models (68,000 programs) found the bigger model's
-  runs 3.3 points ahead of today's shape on average (24.7% against 21.4%). But on fresh
-  programs the selected larger model scored 28.6% against 28.4% for the device-ready model
-  and 28.2% for v2.5-rc1. The larger model's lead over the device-ready model was uncertain
-  (paired 95% interval from -3.2 to +3.6 percentage points). The project deferred the port.
-  The v2.6 build uses the selected six-layer model. Its
-  hardware check passed that day, byte-identical on the two programs compared.
+[Results in detail](docs/RESULTS.md) has the speeds, the experiments that helped and the ones that
+didn't.
 
 ## What is in this repository
 
-| path | what |
+This is the code, the paper and Formula Ten's weights, which are in
+[`docs/blog/live-model.js`](docs/blog/live-model.js). The model in the video isn't here (see below).
+
+| Folder | What's inside |
 |---|---|
-| `docs/paper/` | the paper |
-| `docs/index.html` | the GitHub Pages index, which links to the paper |
-| `LICENSES/` | the CC BY 4.0 legal code |
-| `model/` | training (ternary quantisation-aware training), the export format, the integer reference, the linker decoder, the topic menu |
-| `ce/` | the calculator program (C inference core, eZ80 assembly, UI), the matvec kernels, CEmu benchmarks, build tools and tests |
-| `tracker/` | the exact TI-BASIC program-state tracker (C, with a Python spec) behind the masks |
-| `eval/` | the harness that runs programs on emulated TI-OS and classifies the outcomes |
-| `lab/` | the measurement: task suites (`tasks.py`, `tasks_v2.py`, `tasks_v3.py`), judging, scoring, statistics, device cost, sampling, and the prompted decoder behind the topic menu (`e14.py`) |
-| `corpus/` | the corpus pipeline (crawlers that respect robots.txt, extraction, cleaning, tokenizer), the token vocabulary and the corpus report with its licence survey (code only, no corpus) |
-| `demo/` | a browser page that runs the calculator's own C core, compiled to WebAssembly |
+| [`ce/`](ce) | The calculator program: C and eZ80 assembly, plus the build tools |
+| [`model/`](model) | Training, export, and the whole-number PC version the calculator has to match |
+| [`tracker/`](tracker) | The grammar tracker that blocks tokens that can't come next |
+| [`eval/`](eval) | Runs programs on an emulated calculator and records what happened |
+| [`lab/`](lab) | The tests: which formulas, what counts as right, and the statistics |
+| [`corpus/`](corpus) | How the training programs were collected and cleaned (code only) |
+| [`demo/`](demo) | A browser page that runs the calculator's own C code |
+| [`docs/`](docs) | The [paper](docs/paper/calclm-paper.html), the blog post and the detailed results |
 
-Run and milestone names (E7, W, L4c-s11, M4) are defined in the paper's glossary (shapes,
-recipes, seeds and milestones) and in its section on each experiment.
-
-[docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md) describes what this tree leaves out and edits.
-It is made from a private research repository, which keeps the full record.
-
-## What is not published, and why
-
-- **The trained weights and the calculator bundles.** v2.6's weights are not published. The
-  model reproduces training text: a review of an earlier model's programs found credit lines
-  that name real people, often minors when they wrote the programs, in 44 of 300 programs.
-  In one experiment (E22 in the paper), the cleaned recipe copied training text in 87 of
-  16,000 programs (0.54%).
-  In a separate exploratory check of v2.6, a weak local rater flagged a possible name
-  or handle in 49 of 300 unprompted programs. The cleaning process used the same rater
-  during tuning, which limits what the comparison can show. Many training sources also
-  carry no licence or a GPL licence (see “Licensing and terms” in `corpus/CORPUS.md`).
-  An exploratory alternative restricted human programs to selected
-  licence tiers and added synthetic data. It retained the original vocabulary and scrubber
-  lexicon. It got 7 of 1,000 menu programs right, compared with 284 for the v2.6 model on
-  the same prompts and seeds. The project did not release that alternative.
-- **Any program the model generated, apart from the few examples in the blog post.** The model
-  sometimes reproduces training text nearly word for word, including credit lines with people's
-  names.
-- **The training data.** The corpus collected from ticalc.org, TI-Planet and GitHub, the mined
-  seeds and the AI-written programs used in some experiments. It is other people's work and is
-  never redistributed. The corpus report (`corpus/CORPUS.md`) describes the sources and their
-  terms, without samples. The crawlers skipped Cemetech directly. Its files mirrored on
-  ticalc.org were not filtered out. The number of files originating on Cemetech is unknown.
-  Authors and staff acting for them can request removal from the corpus, future training and
-  published material they identify as theirs. The existing v2.6 weights remain unchanged.
-  To ask, open an issue on this repository's GitHub issues
-  (https://github.com/cwklurks/calclm/issues). Avoid including personal details or program
-  text in it.
-- **The TI-OS ROM and emulator state.** The ROM cannot be redistributed.
-- **The research record.** The experiment plans, write-ups, run records, hardware-check
-  records, audit scripts, one-off experiment runners and working notes stay private. The paper
-  reports their results and is the public record; where it cites them, it says so.
-
-## Exams
-
-Nothing installable is published, so there is no CalcLM to put on a calculator. Running it
-needs a jailbreak (arTIfiCE) to start native code. A stored program for a known formula
-avoids the generation delay and can be checked in advance.
+Good places to start reading: [`model/intref.py`](model/intref.py) is the model in plain integer
+Python, [`ce/calclm/core/clm_fwd.c`](ce/calclm/core/clm_fwd.c) takes one token through it in C on
+the calculator, and [`ce/kernel/gen_tmv.py`](ce/kernel/gen_tmv.py) generates the table lookup loop.
 
 ## What you can run
 
-The paper describes the measurements. The original training runs and complete judging
-environment remain private. Here is what you can verify separately.
-
-- **Runs:** the unit tests that need no corpus, model export, ROM or emulator (the others skip
-  and say why); the integer reference and the training code on toy models (through their unit
-  tests, `model/tests`); the tracker's host tests and the C core's host tests that need no model
-  export (a C compiler is enough); and the task suites' judging rules, the decision rules and
-  the statistics, on records you supply, as Python functions (`lab/tasks*.py`, `lab/stats.py`):
-  the task modules' command lines judge through the emulator or read private run records.
-- **Builds, with the CE C toolchain:** the calculator program (`ce/calclm/`, see its README for
-  the prerequisites). It builds without a model; installing it needs model files, which are
-  not published.
-- **Does not run: judging programs.** It needs the CEmu emulator (GPL-3.0), a Python harness
-  around it that is not published (`eval/emu.py` imports it as `tools.cemu` from the folder
-  named by `CALCLM_CEMU_ROOT`), and a TI-84 Plus CE ROM of your own.
-- **Does not run: training, the device checks and the browser demo.** Training needs the
-  corpus; the device checks and the demo need the model exports. None of them is published.
-
-The 20 held-out tasks are in `lab/tasks_v2.py`, so they are public: later work on them is no
-longer blind to the outside world.
-
-The corpus report's "Reproduce" recipe (`corpus/CORPUS.md`) can rebuild a corpus from the
-original sites, but it has not been checked from a fresh clone.
-
-Set up with [uv](https://docs.astral.sh/uv/) and run the tests, from the repository root:
+You need [uv](https://docs.astral.sh/uv/). It fetches Python 3.14 if you don't have it.
 
 ```sh
+git clone https://github.com/cwklurks/calclm.git
+cd calclm
 uv sync
 uv run python -m pytest -p no:cacheprovider -m "not slow"
 ```
 
-- The project needs Python 3.14 or later (`requires-python` in `pyproject.toml`); uv fetches
-  it if it is missing.
-- On Linux, `uv sync` installs PyTorch with its CUDA libraries: about 3 GB to download and 5 GB
-  on disk, although every test runs on the CPU.
-- pip is not supported: `pip install .` fails, because the repository is not a package.
-  Without uv, install the dependencies `pyproject.toml` lists (numpy, pillow, pytest, tivars
-  and torch) by hand into a Python 3.14 environment, and run pytest from the repository root.
-- Expect most tests to skip. A fresh clone gives about 1,380 passed, 2,360 skipped and 170
-  deselected in a minute or two, and each skip says what it needs: almost always a private
-  file, the ROM or the toolchain, otherwise a GPU or an opt-in setting.
-  Those counts are from Linux. On an Apple silicon Mac, 12 tests also fail or stop with an
-  error: five compare training runs with exact hashes recorded on Linux, and seven compile C
-  code that Apple's clang rejects or lays out differently from GCC.
+Expect about 1,400 tests to pass and about 2,400 to skip. That's normal. The skipped ones need
+something that isn't published, usually the model or a calculator ROM, and each one says what.
+
+You can also build the calculator program with the
+[CE C toolchain](https://github.com/CE-Programming/toolchain). The
+[engine notes](ce/calclm/README.md) have the steps. It builds without a model, but it can't write
+anything without one.
+
+<details>
+<summary>What won't run, and other details</summary>
+
+- Judging programs needs the CEmu emulator, a Python harness around it that isn't published
+  (`eval/emu.py` looks for it in the folder named by `CALCLM_CEMU_ROOT`) and a TI-84 Plus CE ROM
+  of your own.
+- Training needs the training programs, and the browser demo and the device checks
+  need the exported model from the video. None of those are published. The training code itself runs on toy
+  models in `model/tests`.
+- Rebuilding the training data from the original sites is described in
+  [the corpus report](corpus/CORPUS.md), but hasn't been checked from a fresh clone.
+- On Linux, `uv sync` installs PyTorch with its CUDA libraries, about 3 GB to download and
+  5 GB on disk. Every test runs on the CPU.
+- On an Apple silicon Mac, 12 tests fail or stop with an error. Five compare training runs
+  with exact hashes recorded on Linux, and seven compile C code that Apple's clang rejects or lays
+  out differently from GCC.
+- pip isn't supported, because the repository isn't a package. Without uv, install the
+  dependencies listed in `pyproject.toml` into a Python 3.14 environment and run pytest from the
+  top folder.
+- The 20 set-aside formulas are public now, in `lab/tasks_v2.py`, so later work on them can't
+  count as a blind test.
+
+</details>
+
+## What is not published, and why
+
+**There's nothing to install on a calculator yet, and the model in the video stays private.** That
+model repeats some of what it was trained on. In a review of an earlier version, 44 of 300
+programs had credit lines naming real people, many of them minors when they wrote their programs.
+The training data has been cleaned since, but the model still copies, so its weights aren't here.
+[The numbers behind that](docs/RESULTS.md#copying-and-why-the-weights-are-private) are in the
+detailed results.
+
+These aren't here either:
+
+- **Programs the model in the video wrote**, apart from the few examples in the blog post.
+- **The training programs.** They came from ticalc.org, TI-Planet and public GitHub repositories,
+  and they belong to the people who wrote them. Cemetech was skipped because it opts out of AI
+  training, but copies of Cemetech files on ticalc.org weren't filtered out.
+- **The calculator's ROM**, which can't be redistributed.
+- **The research notes and run records.** The paper reports their results.
+
+If you wrote one of the training programs and want it left out of future training, or something
+here is yours and you want it taken down,
+[open an issue](https://github.com/cwklurks/calclm/issues). Please leave out personal details and
+program text. This won't change the existing model, which stays private.
+
+Running CalcLM also takes a jailbreak called arTIfiCE, because the calculator won't start this
+kind of code by itself.
+
+This repository is exported from a private one. [What the export leaves out](docs/PUBLIC-EXPORT.md)
+lists every kind of file that was removed or edited.
+
+## Credits
+
+Other people have put language models on calculators too:
+
+- [eZ80-ai](https://github.com/tornadus/ez80ai) got a small chat model going on this same
+  calculator in April 2026.
+- [ti84-ce-local-llm](https://github.com/Problm1/ti84-ce-local-llm) did it again in November.
+- [ti84-llm-math](https://github.com/RileyGreiff/ti84-llm-math) adds and subtracts on an emulated
+  TI-84 Plus.
+
+The model is a [llama2.c](https://github.com/karpathy/llama2.c)-style decoder with weights in the
+style of [BitNet b1.58](https://arxiv.org/abs/2402.17764). [T-MAC](https://arxiv.org/abs/2407.00088)
+and [bitnet.cpp](https://arxiv.org/abs/2502.11880) also read sums from tables, on ordinary
+computers. CalcLM is built with the
+[CE C toolchain](https://github.com/CE-Programming/toolchain), tested in
+[CEmu](https://github.com/CE-Programming/CEmu), started with
+[arTIfiCE](https://github.com/yvantt/arTIfiCE), and reads calculator files with
+[tivars](https://github.com/TI-Toolkit/tivars_lib_py).
 
 ## Licence
 
-The code is released under the MIT licence; see [LICENSE](LICENSE). Copyright (c) 2026
-cwklurks.
+The code is under the [MIT licence](LICENSE), copyright (c) 2026 cwklurks. One file is different:
+`ce/tools/shim.c` is GPL-3.0-or-later, because it adapts code from CEmu
+([licence text](https://www.gnu.org/licenses/gpl-3.0.txt)).
 
-One exception: `ce/tools/shim.c` is licensed GPL-3.0-or-later because it adapts code from the
-CEmu project; all other code is MIT. The GPL-3.0 text is at
-https://www.gnu.org/licenses/gpl-3.0.txt.
-
-The paper (`docs/paper/`) and the other prose in this repository (the READMEs and notes beside
-the code) are released under the Creative Commons Attribution 4.0 International licence
-(CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; legal code in
-[LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt)): anyone may share and adapt them if they
-credit cwklurks.
+The paper, the blog post and the other prose are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([legal code](LICENSES/CC-BY-4.0.txt)). You can share and adapt them if you credit cwklurks. The
+blog's Funnel fonts have [their own licence](docs/blog/fonts/OFL.txt).
 
 CalcLM is by cwklurks.
