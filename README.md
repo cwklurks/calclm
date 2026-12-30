@@ -13,6 +13,8 @@ second, simpler model called Formula Ten writes you a program on the page. There
 [the blog post](https://cwklurks.github.io/calclm/blog/) and
 [the paper](https://cwklurks.github.io/calclm/paper/calclm-paper.html).
 
+updates on x: [@connnorAI](https://x.com/connnorAI) ([launch thread](https://x.com/connnorAI/status/2138013453939802524)).
+
 ## How it works
 
 Most of the model is 3.74 million numbers called weights, and each one is −1, 0 or +1. The
